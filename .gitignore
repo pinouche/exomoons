@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Virtual environment (uv)
+.venv/
+
+# IDE / OS
+.idea/
+.vscode/
+.DS_Store
+
+# Data: ~100 GB of MAST light curves, download scripts, catalogs and
+# manifests, all re-fetchable
+data/
+
+# Per-target search outputs (thousands of json/csv/npz files, regenerable).
+# Top-level CSVs, SUMMARY.md and figures in results*/ stay tracked.
+results*/search/
