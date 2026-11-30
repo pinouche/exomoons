@@ -18,7 +18,7 @@ import pandas as pd
 
 from . import dilution, lc as lcmod
 from . import ose, transit as tr, ttv
-from .config import MIN_TRANSITS, MISSION, RESULTS
+from .config import CLIP_RUN_MAX_S, MIN_TRANSITS, MISSION, RESULTS
 from .physics import (HILL_STABLE_FRACTION, M_EARTH, M_SUN, R_SUN, hill_time, ld_quadratic,
                       semi_major_axis)
 
@@ -44,6 +44,26 @@ def sector_sigma(sector, flat, exclude):
         if mm.sum() > 50:
             sig[m] = robust_sigma(flat[mm])
     return sig
+
+
+def long_runs(t, cadence_s, flat0, sig0, max_s):
+    """Cadences that the first pass rejects as > 5 sigma above its trend AND that belong to a run of such cadences
+    lasting longer than max_s [s]: stellar variability the trend lags behind (beside masked transits most of all),
+    not outliers. A run ends at a gap of more than two cadences. Cosmic rays and short flares (runs <= max_s) are
+    not in it."""
+    up = np.isfinite(flat0) & np.isfinite(sig0) & (sig0 > 0) & (flat0 >= 1 + 5 * np.nan_to_num(sig0, nan=1))
+    out = np.zeros(len(t), bool)
+    if not up.any():
+        return out
+    cad = np.broadcast_to(np.asarray(cadence_s, float), t.shape)
+    idx = np.flatnonzero(up)
+    # a new run starts where the previous rejected cadence is not the previous point, or lies > 2 cadences earlier
+    new = np.ones(len(idx), bool)
+    new[1:] = (np.diff(idx) > 1) | (np.diff(t[idx]) * 86400 > 2 * cad[idx[1:]])
+    run = np.cumsum(new) - 1
+    dur = np.bincount(run, weights=cad[idx])
+    out[idx[dur[run] > max_s]] = True
+    return out
 
 
 def catalog_duration(p):
@@ -87,15 +107,57 @@ def fit_planet(p, t, flat0, sig0, cad, ok0, span, dur):
     return g, "ok"
 
 
-def planet_priors(p, g, t):
-    """Pandora's default priors around our fitted planet; planet mass from the catalog if measured."""
+# Wider planet priors for the "wide" screening rerun (signals whose posterior piles up at a planet prior edge, for
+# which Pandora warns that the Bayes factor is unreliable): a/R* 0.15-6 x Kepler's law (stellar density off by up
+# to ~15x, or e up to ~0.8), planet radius 0.25-2 x, period +-20 sigma, transit-time offset +-max(0.2 d, T14 / 4).
+WIDE_PRIORS = dict(a_bary_lo=0.15, a_bary_hi=6.0, r_planet_lo=0.25, r_planet_hi=2.0, per_bary_err_sigmas=20.0)
+
+
+# set by vet.vet_pandora_part while it screens a signal whose search fit hit a planet prior edge: every rerun of
+# that signal then uses the wider priors (with the default ones its reruns inherit the same unreliable Bayes factor)
+FORCE_WIDE = False
+# a screening rerun that loses the signal is repeated once with Pandora's largest first-look budget: at recall 0.95
+# each detect() misses ~5 % of well-detectable moons, and a signal meets ~10 reruns, so without the repeat a real
+# moon (end-to-end injections: a 6 R_earth moon, ln B 3580, "gone" without its two strongest of 50 transits)
+# would be rejected by sampler misses alone
+RETRY_RECALL = 0.999
+
+
+def detect_screen(like, priors, seed=1, need="candidate"):
+    """pandora.detect for a screening rerun, repeated once at RETRY_RECALL (another seed) when the result would
+    reject: need="candidate" (a candidate is required) or "dlnz" (ln B >= 3 is required). Returns the better run,
+    with det["retried"] set."""
     import pandoramoon as pandora
+    det = pandora.detect(like, priors, recall=0.95, threads=1, seed=seed)
+    ok = det["candidate"] if need == "candidate" else det["dlnz"] >= 3
+    det["retried"] = False
+    if ok:
+        return det
+    det2 = pandora.detect(like, priors, recall=RETRY_RECALL, threads=1, seed=seed + 100)
+    det2["retried"] = True
+    if need == "candidate":
+        return det2 if (det2["candidate"], det2["dlnz"]) > (det["candidate"], det["dlnz"]) else det
+    return det2 if det2["dlnz"] > det["dlnz"] else det
+
+
+def planet_priors(p, g, t, wide=False):
+    """Pandora's default priors around our fitted planet; planet mass from the catalog if measured.
+    wide=True: the planet priors widened (WIDE_PRIORS)."""
+    import pandoramoon as pandora
+    from pandoramoon.search import _PRI
     Rs, Ms = p.rs * R_SUN, p.ms * M_SUN
     Mp = p.mp_me * M_EARTH if p.mp_source == "catalog(NEA)" else pandora.planet_mass_estimate(g["k"], Rs)
     T0ref = g["T0"] + np.round((np.median(t) - g["T0"]) / g["P"]) * g["P"]
     P_err = g["P_err"] if np.isfinite(g["P_err"]) and g["P_err"] > 0 else 1e-4 * g["P"]
-    priors = pandora.default_priors(t0_bary=T0ref, per_bary=g["P"], r_planet=g["k"], per_bary_err=P_err,
-                                    R_star=Rs, M_star=Ms, M_planet=Mp)
+    kw = dict(t0_bary=T0ref, per_bary=g["P"], r_planet=g["k"], per_bary_err=P_err, R_star=Rs, M_star=Ms, M_planet=Mp)
+    if not (wide or FORCE_WIDE):
+        return pandora.default_priors(**kw), Mp, T0ref
+    old = {k: _PRI[k] for k in WIDE_PRIORS}
+    try:
+        _PRI.update(WIDE_PRIORS)
+        priors = pandora.default_priors(**kw, t0_halfwidth=max(0.2, 0.25 * float(g["T14"])))
+    finally:
+        _PRI.update(old)
     return priors, Mp, T0ref
 
 
@@ -165,7 +227,7 @@ def planet_likelihood(lcp, cad, sector, P, sel=None):
 
 
 def analyse_planet(p, g, lcd, keep, others_note, prep_kw=None, seed=1, pandora_only=False,
-                   skip_no_room=True):
+                   skip_no_room=True, wide_priors=False):
     """Full per-planet analysis.
 
     pandora_only=True: only detrend + Pandora detect (vetting variants).
@@ -176,7 +238,7 @@ def analyse_planet(p, g, lcd, keep, others_note, prep_kw=None, seed=1, pandora_o
 
     t, flux, cad, sector = lcd.time[keep], lcd.flux[keep], lcd.cadence_s[keep], lcd.sector[keep]
     out = dict(status="ok")
-    priors, Mp, T0ref = planet_priors(p, g, t)
+    priors, Mp, T0ref = planet_priors(p, g, t, wide=wide_priors)
     out["mp_used_me"] = Mp / M_EARTH
     a_ratio, tH, tau_max, tau_roche = moon_room(p, g, Mp)
     cad_d = float(np.median(cad)) / 86400
@@ -196,9 +258,8 @@ def analyse_planet(p, g, lcd, keep, others_note, prep_kw=None, seed=1, pandora_o
                                          **prep_kw_for(p, g, priors, prep_kw))
     if len(lcp["time_all"]) != len(t):
         raise RuntimeError("prepare_lightcurve changed the time array")
-    if pandora_only:
-        det = pandora.detect(planet_likelihood(lcp, cad, sector, g["P"]), priors, recall=0.95, threads=1,
-                             seed=seed)
+    if pandora_only:  # a screening rerun
+        det = detect_screen(planet_likelihood(lcp, cad, sector, g["P"]), priors, seed=seed)
         return dict(dlnz=det["dlnz"], candidate=det["candidate"], jk_passed=det["jackknife"]["passed"],
                     beta=lcp["beta"], warnings=det["warnings"]), lcp, det, priors
     cad_win = cad[lcp["in_window"]]
@@ -288,11 +349,12 @@ def star_setup(tic, inject=None):
     return dict(lcd=lcd, pl=pl, durs=durs, flat0=flat0, sig0=sig0, ok0=ok0, fits=fits, dil=dil)
 
 
-def first_pass(lcd, pl, durs):
+def first_pass_trend(lcd, pl, durs, clip_run_max_s=None):
+    """The first detrending (biweight, all known transits masked) and its cadence rejection ok0: cadences more than
+    5 sigma above the trend, except runs of them lasting longer than clip_run_max_s (see config.CLIP_RUN_MAX_S)."""
     from wotan import flatten
 
     t = lcd.time
-    span = t.max() - t.min()
     mask = np.zeros(len(t), bool)
     for p in pl.itertuples():
         sp = min(p.sigma_t_pred_hr / 24, 1.0) if np.isfinite(p.sigma_t_pred_hr) else 0.1
@@ -303,6 +365,15 @@ def first_pass(lcd, pl, durs):
     flat0 = flatten(t, lcd.flux, method="biweight", window_length=wl, mask=mask, break_tolerance=0.5)
     sig0 = sector_sigma(lcd.sector, flat0, mask)
     ok0 = np.isfinite(flat0) & np.isfinite(sig0) & (sig0 > 0) & (flat0 < 1 + 5 * np.nan_to_num(sig0, nan=1))
+    if clip_run_max_s is not None:
+        ok0 = ok0 | long_runs(t, lcd.cadence_s, flat0, sig0, clip_run_max_s)
+    return flat0, sig0, ok0
+
+
+def first_pass(lcd, pl, durs):
+    t = lcd.time
+    span = t.max() - t.min()
+    flat0, sig0, ok0 = first_pass_trend(lcd, pl, durs, CLIP_RUN_MAX_S)
     # Transit windows of planets whose catalog ephemeris is precise: kept out of the siblings'
     # ephemeris searches so that a poorly known planet cannot lock onto a sibling's transits.
     precise = {}

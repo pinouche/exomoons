@@ -10,7 +10,7 @@ import pandas as pd  # noqa: E402
 from scipy.stats import chi2, norm  # noqa: E402
 
 from . import search  # noqa: E402
-from .config import RESULTS, SECTORS  # noqa: E402
+from .config import MISSION, RESULTS, SECTORS  # noqa: E402
 
 FIG = RESULTS / "figures"
 INK, INK2, GRID, AXIS = "#191919", "#666666", "#e7e7e7", "#c2c2c2"
@@ -42,7 +42,8 @@ def fig_sample(df, cand):
     ax.set_yscale("log")
     ax.set_xlabel("Orbital period [days]")
     ax.set_ylabel("Planet radius [Earth radii]")
-    ax.set_title(f"Planets with TESS data in sectors {SECTORS[0]}-{SECTORS[-1]}")
+    ax.set_title(f"Planets with TESS data in sectors {SECTORS[0]}-{SECTORS[-1]}" if MISSION == "tess" else
+                 f"Kepler planets and candidates, quarters {SECTORS[0]}-{SECTORS[-1]}")
     ax.legend(loc="lower right", fontsize=8.5)
     fig.savefig(FIG / "sample.png")
     plt.close(fig)
@@ -146,6 +147,62 @@ def fig_recovery(inj):
         fig.text(0.01, 0.01, f"Each test is scored only on targets where it stays silent without a moon. Pandora: "
                  f"{n_pan} of {n_all} targets, so its line can lie above 'Any test'.", color=INK2, fontsize=8)
     fig.savefig(FIG / "injection_recovery.png")
+    plt.close(fig)
+
+
+def fig_end_to_end(sc):
+    """End-to-end completeness (scripts/kepler_e2e_summary.py -> e2e_scored.csv): the share of injected moons that
+    give a signal, pass the whole screening, and also show their own transits beside the planet's, against moon
+    radius, one panel per orbit (Hill fraction)."""
+    fracs = sorted(sc.a_frac.unique())
+    fig, axs = plt.subplots(1, len(fracs), figsize=(3.6 * len(fracs), 3.5), sharey=True)
+    axs = np.atleast_1d(axs)
+    series = [("signal", "Signal", NEUTRAL), ("survives_now", "Passes screening", BLUE),
+              ("strong_now", "Moon seen beside planet", ORANGE)]
+    for ax, f in zip(axs, fracs):
+        g = sc[sc.a_frac == f].groupby("r_moon_re")
+        n = g.size()
+        ends = []
+        for col, lab, c in series:
+            m = g[col].mean()
+            ax.plot(m.index, m.values, color=c, marker="o", ms=5, lw=1.8 if col != "signal" else 1.4, label=lab)
+            ends.append([m.values[-1], lab, m.index[-1]])
+        ends.sort(key=lambda e: e[0])
+        for i in range(1, len(ends)):
+            ends[i][0] = max(ends[i][0], ends[i - 1][0] + 0.07)
+        for y, lab, x in ends:
+            ax.annotate(lab, (x, y), xytext=(6, 0), textcoords="offset points", color=INK2, fontsize=8, va="center")
+        for x, k in n.items():
+            ax.annotate(f"n={k}", (x, -0.02), ha="center", va="top", fontsize=7, color=INK2,
+                        xytext=(0, -2), textcoords="offset points")
+        ax.set_title(f"Moon at {f:g} Hill radii")
+        ax.set_xlabel("Moon radius [Earth radii]")
+        ax.set_ylim(-0.1, 1.05)
+        ax.set_xlim(0.5, sc.r_moon_re.max() + 2.6)
+    axs[0].set_ylabel("Share of injected moons")
+    axs[0].legend(loc="upper left", fontsize=8)
+    fig.suptitle(f"Kepler end-to-end completeness: {len(sc)} moons injected into {sc.pid.nunique()} real light curves",
+                 x=0.01, ha="left", fontsize=10.5, fontweight="bold", color=INK)
+    fig.tight_layout()
+    fig.savefig(FIG / "end_to_end_completeness.png")
+    plt.close(fig)
+
+
+def fig_funnel(stages, title, fname):
+    """Horizontal bars: how many signals remain after each screening stage (stages: list of (label, count))."""
+    fig, ax = plt.subplots(figsize=(7, 0.42 * len(stages) + 0.8))
+    labels, counts = [s[0] for s in stages], [s[1] for s in stages]
+    y = np.arange(len(stages))[::-1]
+    ax.barh(y, counts, color=[BLUE] * (len(stages) - 1) + [ORANGE], height=0.62)
+    for yi, c in zip(y, counts):
+        ax.annotate(f"{c}", (c, yi), xytext=(4, 0), textcoords="offset points", va="center", fontsize=8.5, color=INK)
+    ax.set_yticks(y, labels, fontsize=8.5)
+    ax.set_xscale("log")
+    ax.set_xlim(0.8, max(counts) * 2.2)
+    ax.grid(axis="y", visible=False)
+    ax.set_xlabel("Signals remaining (log scale)")
+    ax.set_title(title)
+    fig.savefig(FIG / fname)
     plt.close(fig)
 
 

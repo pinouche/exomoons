@@ -262,6 +262,9 @@ def coverage(t, Tc, T14, half, cad_d):
                 cov_pre=frac(Tc - half, Tc - h), cov_post=frac(Tc + h, Tc + half))
 
 
+MIN_PTS_TRANSIT = 8
+
+
 def fit_all_transits(t, f, e, cad, g, epochs, half):
     """Per-transit fits for the given epochs. Returns a list of dicts (one per epoch with data)."""
     tmpl = Template(g, np.unique(cad))
@@ -270,7 +273,10 @@ def fit_all_transits(t, f, e, cad, g, epochs, half):
     for n in epochs:
         Tc0 = g["T0"] + n * g["P"]
         m = np.abs(t - Tc0) < half
-        if m.sum() < 20:
+        # at least MIN_PTS_TRANSIT points for the five-parameter fit; whether the transit is well covered is decided
+        # by the coverage fractions below (a fixed 20 points, fine at TESS's 2-min cadence, excluded every transit
+        # shorter than ~3.3 h at Kepler's 29.4-min cadence: 444 of 2,526 Kepler planets had no per-transit fit)
+        if m.sum() < MIN_PTS_TRANSIT:
             continue
         cad_d = float(np.median(cad[m])) / 86400
         cv = coverage(t[m], Tc0, g["T14"], half, cad_d)

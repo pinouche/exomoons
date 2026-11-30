@@ -1,7 +1,8 @@
 """Per-target false-alarm rate (after Heller & Hippke 2024 and Kipping et al. 2022): inject the planet's own
 best-fit transit, without a moon, at other orbital phases of the real light curve (the real transits masked), rerun
 Pandora's planet+moon vs planet-only test, and count how often noise alone gives a moon (ln B > 3 with the jackknife
-passed), and how often that 'moon' also survives the aligned test and shows evidence outside the transit.
+passed), and how often that 'moon' also survives the aligned test and shows evidence outside the transit. Each fake
+gets its own first-pass cadence rejection, recomputed with the mask at the fake transit.
 Usage: planet_only_fpr.py OUT.csv N_PER_TARGET WORKERS PID [PID ...]"""
 import json
 import multiprocessing as mp
@@ -38,6 +39,7 @@ def job(args):
     warnings.filterwarnings("ignore")
     from exomoons import search, vet
     from exomoons import transit as tr
+    from exomoons.config import CLIP_RUN_MAX_S
     from exomoons.physics import M_EARTH
     pid, shift, seed = args
     t0 = time.time()
@@ -53,9 +55,19 @@ def job(args):
         g2 = dict(g, T0=g["T0"] + shift)
         p2 = p.copy()
         p2["t0"] = p.t0 + shift
-        keep2 = keep & ~real
+        # the fake gets its own first pass (mask moved to the fake transit, on the injected flux), as the search
+        # would have made it had the transit been there: reusing the real transits' cadence rejection spared the
+        # fakes the holes it cut beside the real transits (Kepler-318 c deep-dive, results_kepler/k318c)
+        st = c["st"]
+        pl2 = st["pl"].copy()
+        pl2.loc[pl2.pid == pid, "t0"] = p.t0 + shift
+        _, _, ok_fake = search.first_pass_trend(lc2, pl2, st["durs"], CLIP_RUN_MAX_S)
+        keep2 = search.planet_keep(pid, dict(st, ok0=ok_fake))[0] & ~real
+        out["n_rejected_fake"] = int((~ok_fake).sum())
         res, rows, o, extra = search.analyse_planet(p2, g2, lc2, keep2, [], seed=seed)
-        out.update({k: res.get(k) for k in ["status", "n_epochs", "n_good", "dlnz", "det_candidate", "jk_passed"]})
+        out.update({k: res.get(k) for k in ["status", "n_epochs", "n_good", "dlnz", "det_candidate", "jk_passed",
+                                            "moon_per_moon_med", "moon_r_moon_med",
+                                            "moon_M_moon_over_M_planet_med"]})
         if res.get("det_candidate") and rows is not None:
             cc = dict(p=p2, g=g2, lcd=lc2, keep=keep2, trans=pd.DataFrame(rows), row=res)
             out.update(vet._massless_moon(cc, aligned=True))

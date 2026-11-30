@@ -47,6 +47,10 @@ def select(df):
     df = df.copy()
     analysed = df.status == "ok"
     df["sig_pandora"] = analysed & (df.det_candidate == True)  # noqa: E712 - column has NaN for skipped rows
+    # two-transit planets: Pandora's jackknife (without the transit carrying most of the fit) leaves one transit and
+    # tests nothing; ln B above the threshold makes them a signal, screened for the "cannot be tested" tier
+    if "n_epochs" in df and "dlnz" in df:
+        df["sig_pandora"] |= analysed & (df.n_epochs == 2) & (df.dlnz >= 3)
     df["sig_ttv"] = analysed & (df.n_good >= 4) & (df.p_ttv_cal < P_TIMING) & (df.p_ttv_jk_cal < P_TIMING_JK)
     df["sig_tdv"] = analysed & (df.n_good >= 4) & (df.p_tdv_cal < P_TIMING) & (df.p_tdv_jk_cal < P_TIMING_JK)
     df["sig_ose"] = (analysed & (df.ose_n_ctrl >= 19) & (df.ose_z >= 3)
@@ -194,8 +198,12 @@ def combine(cand=None, v=None):
     m = cand.merge(v, on="pid", how="left", suffixes=("", "_vet"))
     m = add_physical_bounds(m)
     recs = m.to_dict("records")
-    m["flags"] = [" ; ".join(vet.flags(r, r)) for r in recs]  # vetting and search fields share one row
+    split = [vet.split_flags(vet.flags(r, r), r) for r in recs]  # vetting and search fields share one row
+    m["flags"] = [" ; ".join(rej) for rej, _ in split]
+    m["cautions"] = [" ; ".join(cau) for _, cau in split]
     m["survives"] = m["flags"].eq("")
+    # "cannot be tested": every rejecting flag only says the signal cannot be tested (two-transit planets)
+    m["untestable"] = m["flags"].map(lambda fl: bool(fl) and all(x.startswith(vet.UNTESTABLE) for x in fl.split(" ; ")))
     # second tier: the moon's own transits are seen beside the planet's (outside-the-transit test passed).
     # On Kepler injections this test keeps ~60 % of recovered moons (most moons >= 3 R_earth beyond 0.1 Hill
     # radii, none of the 1 R_earth moons found through the planet's wobble), so it ranks, it does not reject.

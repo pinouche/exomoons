@@ -1,6 +1,7 @@
-"""Kepler search over the P >= 10 d sample: per star, only the sample's planets are analysed (the star's other
-planets are still fitted, to mask their transits). Stars already in search_giants.csv are skipped.
-Usage: kepler_search_p10.py WORKERS"""
+"""Kepler search over the P >= 10 d sample and the cool giants: per star, only the sample's planets are analysed
+(the star's other planets are still fitted, to mask their transits). Every star is searched with the fit windows
+sized by its own mass (search.prep_kw_for); the first giants-only run (before that fix) is kept in
+results_kepler/superseded/. Usage: kepler_search.py WORKERS"""
 import sys
 import time
 import traceback
@@ -25,7 +26,8 @@ if __name__ == "__main__":
     from exomoons import search
     from exomoons.config import RESULTS
     workers = int(sys.argv[1])
-    s = pd.concat([pd.read_csv(RESULTS / "sample_p10.csv"), pd.read_csv(RESULTS / "sample_giants.csv")]).drop_duplicates("pid")
+    s = pd.concat([pd.read_csv(RESULTS / f) for f in ["sample_p10.csv", "sample_giants.csv", "sample_k22extra.csv"]
+                   if (RESULTS / f).exists()]).drop_duplicates("pid")
     done_tics = set()  # everything is searched again with the corrected fit windows (stellar mass)
     complete = set(search.complete_tics())
     groups = {int(t): list(g.pid) for t, g in s.groupby("tic") if int(t) not in done_tics and int(t) in complete}
