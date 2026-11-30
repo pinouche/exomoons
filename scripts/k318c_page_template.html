@@ -1,0 +1,389 @@
+<title>Kepler-318 c Moon Signal</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Sans+Condensed:wght@500;600&display=swap">
+<style>
+/* Layout: one reading column (~68ch) with figures allowed wider; the page reads like an observing log write-up. */
+:root {
+  --bg: #f5f6f8; --surface: #ffffff; --ink: #161a21; --ink-2: #5a6270; --ink-3: #8a919d;
+  --grid: #e6e9ee; --axis: #c3c8d1; --border: rgba(16, 24, 40, 0.10); --band: rgba(37, 125, 224, 0.07);
+  --s1: #257de0; --s2: #f47230; --s3: #00b894; --muted: #a9b0bc; --note-bg: #fff7ee; --note-ink: #7a3b0c;
+  --sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --cond: "IBM Plex Sans Condensed", "IBM Plex Sans", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0d0f13; --surface: #15181e; --ink: #edf0f4; --ink-2: #a0a7b3; --ink-3: #6f7784;
+  --grid: #262b33; --axis: #434a55; --border: rgba(255, 255, 255, 0.10); --band: rgba(51, 140, 237, 0.12);
+  --s1: #338ced; --s2: #e76624; --s3: #00a888; --muted: #59616d; --note-bg: #2a1d12; --note-ink: #f3c39b;
+  color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #0d0f13; --surface: #15181e; --ink: #edf0f4; --ink-2: #a0a7b3; --ink-3: #6f7784;
+  --grid: #262b33; --axis: #434a55; --border: rgba(255, 255, 255, 0.10); --band: rgba(51, 140, 237, 0.12);
+  --s1: #338ced; --s2: #e76624; --s3: #00a888; --muted: #59616d; --note-bg: #2a1d12; --note-ink: #f3c39b;
+  color-scheme: dark; }
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font: 400 16px/1.6 var(--sans);
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 40px 72px; }
+main { max-width: 980px; margin: 0 auto; display: grid; gap: 56px; }
+.prose { max-width: 68ch; display: grid; gap: 14px; }
+h1, h2 { font-family: var(--cond); font-weight: 600; text-wrap: balance; margin: 0; letter-spacing: -0.005em; }
+h1 { font-size: clamp(28px, 4.4vw, 40px); line-height: 1.15; max-width: 24ch; }
+h2 { font-size: 24px; line-height: 1.25; }
+p { margin: 0; }
+.eyebrow { font: 500 12px/1.4 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
+.lede { font-size: 18px; color: var(--ink); }
+.status { background: var(--note-bg); color: var(--note-ink); border-radius: 6px; padding: 10px 14px; font-size: 14px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+.tile { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 14px 16px; display: grid; gap: 2px; align-content: start; }
+.tile-label { font-size: 13px; color: var(--ink-2); }
+.tile-value { font: 600 30px/1.2 var(--sans); }
+.tile-note { font-size: 12.5px; color: var(--ink-3); }
+section { display: grid; gap: 20px; }
+figure { margin: 0; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 18px 18px 14px; display: grid; gap: 10px; min-width: 0; }
+figcaption { font-size: 13.5px; color: var(--ink-2); max-width: 80ch; }
+figcaption b { color: var(--ink); font-weight: 600; }
+.chart { width: 100%; overflow-x: auto; }
+.chart svg { display: block; width: 100%; height: auto; min-width: 520px; }
+.chart text { font-family: var(--sans); font-size: 11.5px; fill: var(--ink-2); }
+.chart .title { fill: var(--ink); font-weight: 600; font-size: 12.5px; }
+.chart .grid { stroke: var(--grid); stroke-width: 1; }
+.chart .axis { stroke: var(--axis); stroke-width: 1; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: var(--ink-2); }
+.legend span { display: inline-flex; align-items: center; gap: 7px; }
+.key-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+.key-line { width: 16px; height: 2px; display: inline-block; border-radius: 1px; }
+.key-rect { width: 11px; height: 11px; border-radius: 2px; display: inline-block; }
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+.tablewrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; min-width: 640px; }
+th, td { padding: 9px 12px; text-align: left; border-bottom: 1px solid var(--grid); vertical-align: top; }
+th { font-weight: 500; color: var(--ink-2); font-size: 12.5px; }
+td.num, th.num { text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: 13px; }
+tr:last-child td { border-bottom: 0; }
+.mname { display: block; }
+.mnote { display: block; font-size: 12px; color: var(--ink-3); }
+ul { margin: 0; padding-left: 20px; display: grid; gap: 8px; }
+code { font-family: var(--mono); font-size: 0.88em; background: var(--grid); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+.verdict { border-left: 3px solid var(--s1); padding: 4px 0 4px 16px; }
+#tip { position: fixed; pointer-events: none; z-index: 20; background: var(--surface); color: var(--ink); border: 1px solid var(--border);
+  border-radius: 6px; padding: 7px 10px; font-size: 12.5px; line-height: 1.45; box-shadow: 0 4px 14px rgba(0,0,0,0.12); max-width: 260px; }
+#tip b { font-weight: 600; font-family: var(--mono); }
+#tip .k { color: var(--ink-2); }
+.hit { fill: transparent; cursor: default; }
+.hit:focus { outline: none; stroke: var(--ink); stroke-width: 1.5; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<main>
+  <header class="prose" style="gap:18px">
+    <div class="eyebrow">Kepler exomoon search · Kepler-318 c (KOI-1779.02) · {{STATUS_SHORT}}</div>
+    <h1>Kepler-318 c's moon signal came from data cleaning and stellar variability, not a moon</h1>
+    <p class="lede">The closest call of the Kepler search (ln B {{ORIG}}) was re-examined with the cadence selection corrected, transits beside data holes dropped, a fair planet-only false-alarm test, a raw-flux check, and an audit of the GP noise model that had rejected it. No part of the evidence points to a moon.</p>
+    <p class="status">{{STATUS}}</p>
+  </header>
+
+  <div class="tiles">{{TILES}}</div>
+
+  <section>
+    <div class="prose">
+      <h2>The gaps you spotted were mostly made by our pipeline</h2>
+      <p>The two transits that carried the most moon evidence sit next to holes in the data. Tracing every transit, the holes are rarely Kepler's own gaps. They are cadences that the search's first pass threw away. That pass divides the light curve by a 12-hour running biweight with the transits masked, and drops every cadence more than 5σ <i>above</i> the trend. Kepler-318 varies with an rms of about {{AMP}} ppm on a {{TAU}}-day time scale, and in places it brightens or fades by ~600 ppm per hour. There the running trend lags behind the star beside the masked transit, and up to 10 cadences (5 hours) of good data were removed as "outliers".</p>
+      <p>Pandora's detrending then had data on one side of the transit only. It extrapolated the trend across the transit, which left the transit 1,000 to 2,000 ppm too deep in the worst cases, plus a broad dip beside it. The moon model fitted that dip.</p>
+      <p class="verdict">{{N_REJ}} transits had rejected cadences within ±11 h. Together they carry <b>{{SHARE_REJ}}</b> of the original fit improvement; the other {{N_NOREJ}} transits sum to {{NOREJ_SUM}} (they argue against a moon). Real Kepler gaps longer than 2 hours lie near only {{N_RAWGAP}} transits ({{SHARE_RAW}} of the evidence).</p>
+    </div>
+    <figure>
+      <div class="legend"><span><i class="key-dot" style="background:var(--s2)"></i>cadences rejected within ±11 h</span><span><i class="key-dot" style="background:var(--muted)"></i>none rejected</span></div>
+      <div class="chart" id="c-census"></div>
+      <figcaption><b>Figure 1.</b> Each transit's contribution to the original moon evidence (Δχ² between the best planet+moon and planet-only fits, from the search's jackknife) against the longest hole in the cadences used within ±11 hours of mid-transit.</figcaption>
+    </figure>
+    <figure>
+      <div class="legend"><span><i class="key-dot" style="background:var(--ink-3)"></i>kept cadence</span><span><i class="key-dot" style="background:var(--s2)"></i>rejected as an outlier</span><span><i class="key-line" style="background:var(--s1)"></i>first-pass trend</span><span><i class="key-rect" style="background:var(--band)"></i>transit (masked)</span></div>
+      <div class="two"><div class="chart" id="c-ok0-a"></div><div class="chart" id="c-ok0-b"></div></div>
+      <figcaption><b>Figure 2.</b> The two transits with the most original moon evidence (epochs −49 and 30), in the raw normalised flux. The first-pass trend cannot follow the star's slope beside the masked transit, so the cadences on one side sit more than 5σ above it and were dropped.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <div class="prose">
+      <h2>There is no moon dip in the raw light curve</h2>
+      <p>Without detrending the whole light curve, each transit can be put on its own baseline: a quadratic fitted 5 to 15 hours from mid-transit, then all transits stacked. Between 1.8 and 4 hours from mid-transit, where the moon model puts its broad dip, the stacked raw flux sits at <b>{{WING}} ppm</b>. The same stack at 60 random times scatters by ±{{WING_SD}} ppm. The transit itself is {{CORE}} ppm deep in the central 2.4 hours, {{CORE_PL_ABS}} ppm shallower than the planet the default test fitted.</p>
+      <p>The default detrending gives a deeper transit with a −100 to −170 ppm shoulder on each side; the GP detrending agrees with the raw stack. Over masked pseudo-transits elsewhere in the light curve, the default detrending leaves residuals of {{BW_TR}} ppm rms across the transit, the GP {{GP_TR}} ppm.</p>
+    </div>
+    <figure>
+      <div class="legend"><span><i class="key-line" style="background:var(--s1)"></i>raw flux, own baseline per transit</span><span><i class="key-line" style="background:var(--s2)"></i>default detrending (biweight)</span><span><i class="key-line" style="background:var(--s3)"></i>GP detrending</span></div>
+      <div class="chart" id="c-fold"></div>
+      <figcaption><b>Figure 3.</b> The transit folded on the ephemeris, three ways, in 30-minute bins (search's cadences). The shaded band is the region where the moon model's extra dip lies outside the planet's transit.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <div class="prose">
+      <h2>The false-alarm test: the original comparison was unfair</h2>
+      <p>The earlier test placed the planet's own transit, without a moon, at 100 other times of the light curve and found that the real signal beat all of them. Those fakes reused the cadence rejection computed around the <i>real</i> transits, so they never received the holes beside their own transits. Redone fairly, with the first pass recomputed around each fake transit, the fakes give a median ln B of <b>{{OF_MED}}</b>, and {{OF_GE}} of {{OF_N}} reach the real {{ORIG}} or more. Under the original pipeline the real signal is an ordinary result for this star.</p>
+      <p>With the rejection corrected (only isolated outliers of 1-2 cadences removed), the real transits give ln B {{R_FX}}; fakes analysed the same way give a median of {{FX_MED}}, and {{FX_GE}} of {{FX_N}} reach it. After also dropping the {{N_DROP}} transits that still have a hole longer than 2 hours nearby (Kepler gaps, Kepler-318 b's masked transits), the real signal gives {{R_FC}}, and {{RANK_TXT}}.</p>
+      <p>That last value sits in the tail, and three things argue against reading it as a moon. First, the default test calls {{FC_CAND}} of planet-only fakes a moon (median ln B {{FC_MED}}): on this star it is not a calibrated test. Second, {{TOP5}} of the real evidence comes from 5 transits, the ones where the star changes fastest (the same transits where the first pass had rejected cadences), where a running mean cannot follow the star. Third, dropping the 20 hole transits raised the real value from {{R_FX}} to {{R_FC}}, while for the fakes it usually lowers it (median ratio {{FAKE_RATIO}}). The GP test, which models the variability, does not see it (next section).</p>
+    </div>
+    <figure>
+      <div class="legend"><span><i class="key-rect" style="background:var(--muted)"></i>planet-only fakes</span><span><i class="key-line" style="background:var(--s2)"></i>the real transits</span></div>
+      <div class="chart" id="c-fpr"></div>
+      <figcaption><b>Figure 4.</b> Default-test ln B of planet-only fakes (log scale), for the original test as run, the original pipeline made fair, the corrected rejection, and the corrected rejection with hole transits dropped ({{N_FC}} placements so far, of 1000). Placements whose shifts differ by less than a fit window reuse the same stretches of data, so they are not all independent.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <div class="prose">
+      <h2>The GP is not throwing a real moon away</h2>
+      <p>The GP rerun fits the star's variability together with the transit instead of detrending first. To check that its noise model is not misspecified, {{N_MODELS}} forms (of 10 planned) were fitted to the out-of-transit light curve: one or two SHO terms, a fitted quality factor, a rotation kernel, independent segments across gaps, flux steps, outlier clipping. On the real transits (search's cadences) they give ln B between <b>{{GP_MIN}} and {{GP_MAX}}</b>, against {{ORIG}} with the default detrending. The best-fitting model (rotation + SHO, Δ ln L = {{BEST_LL}}) gives {{ROT_ORIG}}.</p>
+      <p>Each model was also asked to predict the flux across masked pseudo-transits elsewhere in the light curve. If its uncertainty is right there, the prediction errors divided by the predicted σ have a standard deviation of 1. Every form gives 0.97 to 1.07 across the transit: the GP is neither too confident (which would make false moons) nor too loose (which would absorb real dips).</p>
+    </div>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Noise model</th><th class="num">Δ ln L vs default</th><th class="num">sd(z), transit</th><th class="num">sd(z), window</th><th class="num">ln B, search's cadences</th><th class="num">ln B, corrected</th></tr></thead>
+      <tbody>{{AUDIT_ROWS}}</tbody>
+    </table></div>
+    <div class="prose">
+      <p><b>False alarms under the GP.</b> {{GPF_N}} planet-only fakes (so far) give a median ln B of {{GPF_MED}}, 90th percentile {{GPF_P90}}, maximum {{GPF_MAX}}; {{GPF_GT3}} exceed 3. The real transits' values lie inside this range.</p>
+      <p><b>Would the GP see the claimed moon?</b> Multiplying the moon's own dips from the default fit onto the real transits gives GP ln B {{REAL_R10_GP}} at its full size (radius ≈ 2 Earth radii, ~{{MOON_DEPTH}} ppm) and {{REAL_R075_GP}} at 0.75 of its radius; the default test gives {{REAL_R10_DEF}}. A full-size moon would stand well above every GP false alarm, so the GP excludes the moon that the default fit describes. At other phases of the light curve, the same planet+moon injected into the raw flux gives {{INJ_LINE}} ({{INJ_N}} of 45 injections done). So the GP finds a moon like the claimed one easily, and the real transits look like the planet-only fakes. Smaller moons fade quickly, and at half the claimed radius the GP no longer sees one: that is where its sensitivity on this star ends, which is different from discarding signal.</p>
+    </div>
+    <figure>
+      <div class="legend"><span><i class="key-dot" style="background:var(--muted)"></i>planet-only fake</span><span><i class="key-dot" style="background:var(--s1)"></i>claimed moon injected at another phase</span><span><i class="key-line" style="background:var(--s2)"></i>the real transits</span><span><i class="key-line" style="background:var(--s3)"></i>claimed moon added to the real transits</span></div>
+      <div class="chart" id="c-gp"></div>
+      <figcaption><b>Figure 5.</b> ln B with the screening's GP (one SHO term). Moon sizes are fractions of the radius the default fit found.</figcaption>
+    </figure>
+  </section>
+
+  <section class="prose">
+    <h2>What this means for the search</h2>
+    <ul>
+      <li><b>Kepler-318 c is not a moon candidate.</b> The original result is explained by the unfair false-alarm comparison. What remains after the corrections is the default test's known weakness on variable stars, concentrated in the transits where the star changes fastest, and the GP sees nothing beyond its own false alarms.</li>
+      <li><b>The first-pass rejection is a pipeline bug</b> (<code>search.first_pass</code>). On any strongly variable star it can cut runs of good data beside masked transits and create moon-like dips. It affects the TESS and Kepler runs alike. Proposed fix: reject only isolated outliers (runs of at most 2 cadences). The pipeline code is not changed yet.</li>
+      <li><b>The planet-only false-alarm test must redo the cadence selection for each fake</b> (<code>scripts/planet_only_fpr.py</code> reuses the real one), or it will flatter any real signal affected by it.</li>
+      <li><b>For variable stars, the GP test should decide.</b> The default test produced a "moon" from every one of the {{N_FC}} planet-only fakes on this star.</li>
+    </ul>
+  </section>
+
+  <section class="prose">
+    <h2>Method notes</h2>
+    <ul>
+      <li>Kepler-318 c: P = 11.815 d, R = 3.5 Earth radii, depth ≈ 1,000 ppm, transit 3.1 h, impact parameter 0.93; G star, Kp 13.3. Pandora 2.1 (<code>detect</code>, recall 0.95); 29.4-minute cadence, 5 sub-exposures.</li>
+      <li>Cadence modes: <i>original</i> (search's rejection), <i>original made fair</i> (the first pass recomputed with its mask at the fake transit), <i>corrected</i> (rejected runs longer than 2 cadences restored; 130 isolated outliers still removed), <i>corrected without hole transits</i> (transits with a hole longer than 2 h within ±11 h dropped: {{N_DROP}} of 92).</li>
+      <li>False alarms: the planet's fitted transit without a moon, at shifts stratified over 0.15 to 0.85 of the period, the real transits left out. Every placement gets the default test; every 10th the GP test; every 8th the other cadence modes.</li>
+      <li>Code: <code>scripts/k318c_*.py</code>; results in <code>results_kepler/k318c/</code>. The pipeline was frozen for these runs (<code>.k318c_frozen/</code>) because another session was editing <code>src/exomoons</code> at the same time.</li>
+    </ul>
+  </section>
+</main>
+<div id="tip" hidden></div>
+
+<script id="data" type="application/json">{{DATA}}</script>
+<script>
+(function () {
+  const D = JSON.parse(document.getElementById("data").textContent);
+  const NS = "http://www.w3.org/2000/svg";
+  const tip = document.getElementById("tip");
+  function el(tag, attrs, parent) {
+    const e = document.createElementNS(NS, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+  function txt(parent, x, y, s, attrs) {
+    const t = el("text", Object.assign({ x: x, y: y }, attrs || {}), parent);
+    t.textContent = s;
+    return t;
+  }
+  function lin(d0, d1, r0, r1) { const f = v => r0 + (v - d0) / (d1 - d0) * (r1 - r0); f.inv = p => d0 + (p - r0) / (r1 - r0) * (d1 - d0); return f; }
+  function logs(d0, d1, r0, r1) { const a = Math.log10(d0), b = Math.log10(d1); return v => r0 + (Math.log10(Math.max(v, d0)) - a) / (b - a) * (r1 - r0); }
+  function niceTicks(a, b, n) {
+    const span = b - a, step0 = span / n, mag = Math.pow(10, Math.floor(Math.log10(step0)));
+    const step = [1, 2, 2.5, 5, 10].map(m => m * mag).find(s => span / s <= n) || 10 * mag;
+    const out = []; for (let v = Math.ceil(a / step) * step; v <= b + 1e-9; v += step) out.push(+v.toFixed(10));
+    return out;
+  }
+  function fmt(v) { const a = Math.abs(v); return a >= 1000 ? v.toLocaleString("en-US", { maximumFractionDigits: 0 }) : a >= 10 ? v.toFixed(0) : a >= 1 ? v.toFixed(1) : v.toFixed(2); }
+  function showTip(evt, rows) {
+    tip.replaceChildren();
+    rows.forEach(([k, v], i) => {
+      const line = document.createElement("div");
+      if (i === 0 && k === null) { const b = document.createElement("b"); b.textContent = v; line.appendChild(b); }
+      else { const b = document.createElement("b"); b.textContent = v; const s = document.createElement("span"); s.className = "k"; s.textContent = " " + k; line.appendChild(b); line.appendChild(s); }
+      tip.appendChild(line);
+    });
+    tip.hidden = false;
+    const r = tip.getBoundingClientRect();
+    let x = evt.clientX + 14, y = evt.clientY + 14;
+    if (x + r.width > window.innerWidth - 8) x = evt.clientX - r.width - 14;
+    if (y + r.height > window.innerHeight - 8) y = evt.clientY - r.height - 14;
+    tip.style.left = x + "px"; tip.style.top = y + "px";
+  }
+  function hideTip() { tip.hidden = true; }
+  function hoverable(node, rows) {
+    node.setAttribute("tabindex", "0");
+    node.addEventListener("pointermove", e => showTip(e, rows));
+    node.addEventListener("pointerleave", hideTip);
+    node.addEventListener("focus", () => { const b = node.getBoundingClientRect(); showTip({ clientX: b.right, clientY: b.top }, rows); });
+    node.addEventListener("blur", hideTip);
+  }
+  function frame(id, W, H, m) {
+    const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, role: "img" });
+    document.getElementById(id).appendChild(svg);
+    return { svg, x0: m.l, x1: W - m.r, y0: H - m.b, y1: m.t };
+  }
+  function axes(f, xs, ys, xt, yt, xlab, ylab, xfmt, yfmt) {
+    const g = el("g", {}, f.svg);
+    yt.forEach(v => { const y = ys(v); el("line", { x1: f.x0, x2: f.x1, y1: y, y2: y, class: "grid" }, g); txt(g, f.x0 - 6, y + 4, (yfmt || fmt)(v), { "text-anchor": "end" }); });
+    xt.forEach(v => { const x = xs(v); txt(g, x, f.y0 + 16, (xfmt || fmt)(v), { "text-anchor": "middle" }); });
+    el("line", { x1: f.x0, x2: f.x1, y1: f.y0, y2: f.y0, class: "axis" }, g);
+    if (xlab) txt(g, (f.x0 + f.x1) / 2, f.y0 + 34, xlab, { "text-anchor": "middle" });
+    if (ylab) { const t = txt(g, 0, 0, ylab, { "text-anchor": "middle", transform: `translate(${f.x0 - 46},${(f.y0 + f.y1) / 2}) rotate(-90)` }); }
+  }
+  const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+
+  // Figure 1: per-transit evidence vs hole length
+  (function () {
+    const C = D.census.filter(c => c.dchi2 !== null);
+    const f = frame("c-census", 900, 330, { l: 64, r: 20, t: 16, b: 48 });
+    const xmax = Math.max(...C.map(c => c.hole_h)) * 1.05, ymin = Math.min(-20, ...C.map(c => c.dchi2)), ymax = Math.max(...C.map(c => c.dchi2)) * 1.08;
+    const xs = lin(0, xmax, f.x0, f.x1), ys = lin(ymin, ymax, f.y0, f.y1);
+    axes(f, xs, ys, niceTicks(0, xmax, 8), niceTicks(ymin, ymax, 6), "longest hole within ±11 h of mid-transit (hours)", "Δχ² for a moon");
+    el("line", { x1: f.x0, x2: f.x1, y1: ys(0), y2: ys(0), stroke: css("--axis"), "stroke-width": 1 }, f.svg);
+    C.sort((a, b) => (a.n_rejected > 0) - (b.n_rejected > 0)).forEach(c => {
+      const col = c.n_rejected > 0 ? "var(--s2)" : "var(--muted)";
+      const g = el("g", {}, f.svg);
+      el("circle", { cx: xs(c.hole_h), cy: ys(c.dchi2), r: 4.5, fill: col, stroke: "var(--surface)", "stroke-width": 2 }, g);
+      const h = el("circle", { cx: xs(c.hole_h), cy: ys(c.dchi2), r: 12, class: "hit" }, g);
+      hoverable(h, [[null, `Epoch ${c.epoch} · Q${c.quarter}`], ["Δχ²", fmt(c.dchi2)], ["h longest hole", fmt(c.hole_h)], ["cadences rejected", String(c.n_rejected)], ["ppm left by default detrending", c.bw_resid_ppm === null ? "n/a" : fmt(c.bw_resid_ppm)]]);
+    });
+    C.filter(c => c.epoch === -49 || c.epoch === 30).forEach(c => txt(f.svg, xs(c.hole_h) + 8, ys(c.dchi2) + 4, `epoch ${c.epoch}`, { fill: css("--ink") }));
+  })();
+
+  // Figure 2: rejected cadences beside the two top transits
+  function ok0Panel(id, ep) {
+    const P = D.ok0.filter(r => r.epoch === ep && Math.abs(r.dt_h) <= 11);
+    const f = frame(id, 440, 300, { l: 62, r: 12, t: 26, b: 46 });
+    const ys_ = P.map(r => r.flux_ppm).concat(P.map(r => r.trend_ppm));
+    const lo = Math.min(...ys_), hi = Math.max(...ys_), pad = (hi - lo) * 0.08;
+    const xs = lin(-11, 11, f.x0, f.x1), ys = lin(lo - pad, hi + pad, f.y0, f.y1);
+    el("rect", { x: xs(-1.56), y: f.y1, width: xs(1.56) - xs(-1.56), height: f.y0 - f.y1, fill: "var(--band)" }, f.svg);
+    axes(f, xs, ys, [-10, -5, 0, 5, 10], niceTicks(lo - pad, hi + pad, 5), "hours from mid-transit", "flux (ppm)");
+    txt(f.svg, f.x0, 14, `Epoch ${ep}`, { class: "title" });
+    const path = P.map((r, i) => `${i ? "L" : "M"}${xs(r.dt_h).toFixed(1)},${ys(r.trend_ppm).toFixed(1)}`).join("");
+    el("path", { d: path, fill: "none", stroke: "var(--s1)", "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" }, f.svg);
+    P.forEach(r => {
+      const col = r.rejected ? "var(--s2)" : "var(--ink-3)";
+      el("circle", { cx: xs(r.dt_h), cy: ys(r.flux_ppm), r: r.rejected ? 4.5 : 3.2, fill: col, stroke: "var(--surface)", "stroke-width": 1.5 }, f.svg);
+      const h = el("circle", { cx: xs(r.dt_h), cy: ys(r.flux_ppm), r: 9, class: "hit" }, f.svg);
+      hoverable(h, [[null, `${r.dt_h >= 0 ? "+" : ""}${r.dt_h.toFixed(1)} h`], ["ppm flux", fmt(r.flux_ppm)], ["ppm trend", fmt(r.trend_ppm)], ["", r.rejected ? "rejected as an outlier" : "kept"]]);
+    });
+  }
+  ok0Panel("c-ok0-a", -49); ok0Panel("c-ok0-b", 30);
+
+  // Figure 3: the folded transit three ways
+  (function () {
+    const bins = []; for (let x = -4.75; x <= 4.76; x += 0.5) bins.push(+x.toFixed(2));
+    const raw = D.raw.filter(r => r.deg === 2);
+    function rebin(key) {
+      return bins.map(c => { const s = D.fold.filter(r => Math.abs(r.phase_h - c) <= 0.25 + 1e-9 && r[key] !== null); return s.length ? 1e6 * s.reduce((a, r) => a + r[key] * r.n, 0) / s.reduce((a, r) => a + r.n, 0) : null; });
+    }
+    const S = [{ name: "raw flux, own baseline", col: "var(--s1)", v: bins.map(c => { const r = raw.find(q => Math.abs(q.phase_h - c) < 0.01); return r ? 1e6 * r.flux : null; }) },
+               { name: "default detrending", col: "var(--s2)", v: rebin("bw") },
+               { name: "GP detrending", col: "var(--s3)", v: rebin("gp") }];
+    const all = S.flatMap(s => s.v).filter(v => v !== null);
+    const f = frame("c-fold", 900, 360, { l: 64, r: 20, t: 16, b: 48 });
+    const lo = Math.min(...all) - 60, hi = Math.max(...all) + 60;
+    const xs = lin(-5, 5, f.x0, f.x1), ys = lin(lo, hi, f.y0, f.y1);
+    [[-4, -1.8], [1.8, 4]].forEach(([a, b]) => el("rect", { x: xs(a), y: f.y1, width: xs(b) - xs(a), height: f.y0 - f.y1, fill: "var(--band)" }, f.svg));
+    axes(f, xs, ys, [-5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5], niceTicks(lo, hi, 6), "hours from mid-transit", "flux (ppm)");
+    S.forEach(s => {
+      const pts = bins.map((b, i) => [b, s.v[i]]).filter(p => p[1] !== null);
+      el("path", { d: pts.map((p, i) => `${i ? "L" : "M"}${xs(p[0]).toFixed(1)},${ys(p[1]).toFixed(1)}`).join(""), fill: "none", stroke: s.col, "stroke-width": 2, "stroke-linejoin": "round" }, f.svg);
+      pts.forEach(p => el("circle", { cx: xs(p[0]), cy: ys(p[1]), r: 3, fill: s.col }, f.svg));
+    });
+    const cross = el("line", { y1: f.y1, y2: f.y0, stroke: css("--axis"), "stroke-width": 1, visibility: "hidden" }, f.svg);
+    const ov = el("rect", { x: f.x0, y: f.y1, width: f.x1 - f.x0, height: f.y0 - f.y1, fill: "transparent" }, f.svg);
+    ov.addEventListener("pointermove", e => {
+      const pt = f.svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
+      const p = pt.matrixTransform(f.svg.getScreenCTM().inverse());
+      const xv = xs.inv(p.x); let i = 0; bins.forEach((b, j) => { if (Math.abs(b - xv) < Math.abs(bins[i] - xv)) i = j; });
+      cross.setAttribute("x1", xs(bins[i])); cross.setAttribute("x2", xs(bins[i])); cross.setAttribute("visibility", "visible");
+      showTip(e, [[null, `${bins[i] >= 0 ? "+" : ""}${bins[i]} h`]].concat(S.map(s => [`ppm ${s.name}`, s.v[i] === null ? "n/a" : fmt(s.v[i])])));
+    });
+    ov.addEventListener("pointerleave", () => { cross.setAttribute("visibility", "hidden"); hideTip(); });
+  })();
+
+  // Figure 4: false-alarm histograms (log x), one row per analysis
+  (function () {
+    const H = D.hist, R = D.real;
+    const rows = [
+      { name: "Original test as run (real transits' rejection reused)", v: H.previous, real: R.orig },
+      { name: "Original pipeline, made fair", v: H.origfair, real: R.orig },
+      { name: "Rejection corrected", v: H.fix, real: R.fix },
+      { name: "Corrected, hole transits dropped", v: H.fixclean, real: R.fixclean }];
+    const rowH = 96, top = 10, W = 900;
+    const f = frame("c-fpr", W, top + rows.length * rowH + 44, { l: 20, r: 20, t: top, b: 44 });
+    const xs = logs(1, 3000, f.x0 + 200, f.x1);
+    const edges = []; for (let k = 0; k <= 35; k++) edges.push(Math.pow(10, 3.5 * k / 35));
+    rows.forEach((row, ri) => {
+      const y0 = top + (ri + 1) * rowH - 14, y1 = top + ri * rowH + 18;
+      txt(f.svg, f.x0, top + ri * rowH + 34, row.name, { class: "title" });
+      txt(f.svg, f.x0, top + ri * rowH + 52, `${row.v.length} fakes`, {});
+      if (row.real !== null && row.v.length) txt(f.svg, f.x0, top + ri * rowH + 68, `${row.v.filter(v => v >= row.real).length} at least as strong as the real`, {});
+      const counts = edges.slice(0, -1).map((e, k) => row.v.filter(v => Math.max(v, 1) >= e && Math.max(v, 1) < edges[k + 1]).length);
+      const cmax = Math.max(1, ...counts), ys = lin(0, cmax, y0, y1);
+      [10, 100, 1000].forEach(t => el("line", { x1: xs(t), x2: xs(t), y1: y1, y2: y0, class: "grid" }, f.svg));
+      el("line", { x1: xs(1), x2: f.x1, y1: y0, y2: y0, class: "axis" }, f.svg);
+      counts.forEach((c, k) => {
+        if (!c) return;
+        const x = xs(edges[k]) + 1, w = Math.max(1, xs(edges[k + 1]) - xs(edges[k]) - 2), h = y0 - ys(c);
+        const r = Math.min(3, w / 2, h);
+        el("path", { d: `M${x},${y0}V${y0 - h + r}Q${x},${y0 - h} ${x + r},${y0 - h}H${x + w - r}Q${x + w},${y0 - h} ${x + w},${y0 - h + r}V${y0}Z`, fill: "var(--muted)" }, f.svg);
+        const hit = el("rect", { x: x - 1, y: y1, width: w + 2, height: y0 - y1, class: "hit" }, f.svg);
+        hoverable(hit, [[null, `${c} fake${c > 1 ? "s" : ""}`], ["ln B from", fmt(edges[k])], ["to", fmt(edges[k + 1])]]);
+      });
+      if (row.real !== null) {
+        el("line", { x1: xs(row.real), x2: xs(row.real), y1: y1 - 6, y2: y0, stroke: "var(--s2)", "stroke-width": 2 }, f.svg);
+        txt(f.svg, xs(row.real) + 5, y1 + 4, `real ${fmt(row.real)}`, { fill: css("--ink") });
+      }
+    });
+    const yb = top + rows.length * rowH - 14;
+    [1, 3, 10, 30, 100, 300, 1000, 3000].forEach(t => txt(f.svg, xs(t), yb + 16, String(t), { "text-anchor": "middle" }));
+    txt(f.svg, (xs(1) + f.x1) / 2, yb + 34, "ln B of the default test (log scale; values below 1 in the first bin)", { "text-anchor": "middle" });
+  })();
+
+  // Figure 5: GP ln B strips
+  (function () {
+    const H = D.hist, R = D.real, I = D.inj || [];
+    const rows = [{ name: "Planet-only fakes", v: H.gp, col: "var(--muted)" }];
+    [0.5, 0.75, 1.0].forEach(s => rows.push({ name: `Claimed moon ×${s} radius, other phases`, v: I.filter(p => Math.abs(p.r_scale - s) < 1e-6 && p.dlnz_gp !== null).map(p => p.dlnz_gp), col: "var(--s1)" }));
+    const marks = [{ v: R.gp, col: "var(--s2)", lab: "real" }].concat((D.realInj || []).map(m => ({ v: m.v, col: "var(--s3)", lab: m.lab })));
+    const allv = rows.flatMap(r => r.v).concat(marks.map(m => m.v)).filter(v => v !== null && v !== undefined);
+    const sl = v => Math.sign(v) * Math.log10(1 + Math.abs(v));
+    const lo = Math.min(-4, ...allv), hi = Math.max(10, ...allv) * 1.15;
+    const rowH = 44, top = 30;
+    const f = frame("c-gp", 900, top + rows.length * rowH + 48, { l: 250, r: 20, t: top, b: 48 });
+    const xl = lin(sl(lo), sl(hi), f.x0, f.x1), xs = v => xl(sl(v));
+    [-3, 0, 1, 3, 10, 30, 100, 300, 1000].filter(t => t >= lo && t <= hi).forEach(t => { el("line", { x1: xs(t), x2: xs(t), y1: top - 8, y2: f.y0, class: "grid" }, f.svg); txt(f.svg, xs(t), f.y0 + 16, fmt(t), { "text-anchor": "middle" }); });
+    el("line", { x1: xs(3), x2: xs(3), y1: top - 8, y2: f.y0, stroke: css("--axis"), "stroke-width": 1, "stroke-dasharray": "0" }, f.svg);
+    txt(f.svg, xs(3) + 4, top - 12, "threshold 3", {});
+    rows.forEach((row, ri) => {
+      const yc = top + ri * rowH + rowH / 2;
+      txt(f.svg, 16, yc + 4, row.name, {});
+      txt(f.svg, f.x0 - 10, yc + 4, row.v.length ? `n=${row.v.length}` : "pending", { "text-anchor": "end" });
+      row.v.forEach((v, k) => {
+        const jy = yc + ((k * 37) % 17 - 8);
+        el("circle", { cx: xs(v), cy: jy, r: 4, fill: row.col, stroke: "var(--surface)", "stroke-width": 1.5 }, f.svg);
+        const h = el("circle", { cx: xs(v), cy: jy, r: 9, class: "hit" }, f.svg);
+        hoverable(h, [[null, fmt(v)], ["", row.name]]);
+      });
+    });
+    marks.forEach((m, k) => {
+      if (m.v === null || m.v === undefined) return;
+      el("line", { x1: xs(m.v), x2: xs(m.v), y1: top - 4, y2: f.y0, stroke: m.col, "stroke-width": 2 }, f.svg);
+      txt(f.svg, xs(m.v) + 4, f.y0 - 6 - 13 * k, `${m.lab} ${fmt(m.v)}`, { fill: css("--ink") });
+    });
+    el("line", { x1: f.x0, x2: f.x1, y1: f.y0, y2: f.y0, class: "axis" }, f.svg);
+    txt(f.svg, (f.x0 + f.x1) / 2, f.y0 + 34, "ln B with the GP (one SHO term; compressed scale)", { "text-anchor": "middle" });
+  })();
+})();
+</script>
