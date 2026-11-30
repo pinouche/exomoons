@@ -1,0 +1,19 @@
+flag,n_any,n_only
+known TTV planet (NASA Exoplanet Archive),27,1
+no moon transit once each transit's own timing and duration are taken out,22,14
+"Pandora fit at a prior edge, also with wider planet priors",13,6
+moon transit rests on one transit,11,8
+known companion planet (planet-planet TTVs),11,0
+transit depth steps between sectors (aperture or contamination change),10,1
+centr_col shift in wing,9,6
+Pandora fit at a prior edge (moon at its size / mass limit),6,1
+Pandora signal vanishes without the two strongest transits,5,3
+"Pandora fit at a prior edge (moon at its size / mass limit, with wider planet priors)",4,3
+Pandora result not robust to detrending/seed,3,0
+moon transit not testable without its strongest transit (too few transits),3,3
+Pandora signal gone with a simultaneous GP noise model,2,2
+stacked dip too deep for a moon smaller than the planet,2,0
+stacking signal sits at the transit edges (gone with a wider hidden zone),2,0
+transits missing or shallower than a moon allows at some covered epochs,1,0
+background feature in wing,1,0
+TDVs too large for any moon,1,1

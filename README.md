@@ -1,4 +1,4 @@
-# Exomoon search in TESS data
+# Exomoon search in TESS and Kepler data
 
 Targeted search for exomoon signatures around known transiting planets and planet candidates. Two runs,
 chosen with the environment variable `EXOMOONS_RUN`:
@@ -8,6 +8,12 @@ chosen with the environment variable `EXOMOONS_RUN`:
 | `recent` (default) | 96-108, the latest public year (roughly Sep 2025 - Aug 2026) | `results/` | `data/manifest.csv` |
 | `all` | 1-108, the full archive | `results_all/` | `data/manifest_all.csv` |
 | `kepler` | Kepler quarters 0-17 (May 2009 - May 2013), long cadence | `results_kepler/` | `data/manifest_kepler.csv` |
+| `kepler2` | Kepler, final run (the fixes below; `results_kepler/` kept as a record) | `results_kepler2/` | `data/manifest_kepler.csv` |
+| `all2` | TESS full archive, final run (re-searched where the fixes matter, every signal screened again) | `results_all2/` | `data/manifest_all.csv` |
+
+The final runs (`kepler2`, `all2`) use the per-transit point minimum of 8, the first-pass rule that keeps long runs
+of cadences above the trend (`clip_run_max_s` in `config.py`), and the final screening rules. Write-ups:
+`results_kepler2/SUMMARY.md` and `results_all2/SUMMARY.md`.
 
 Example: `EXOMOONS_RUN=all uv run exomoons search`. For the full archive, `search.run_streaming()` searches
 stars while the download is still running; `search.merge_waves()` then writes `search_results.csv`.
@@ -78,11 +84,34 @@ Code lives in `src/exomoons/`; downloaded data in `data/` (never modified after 
 - **Fit windows with the star's own mass** (`search.prep_kw_for`): Pandora 2.1 sizes the moon zone for a
   solar-mass star; the pipeline passes windows computed with the catalog mass (26 % wider at 0.5 M_sun).
 - **Per-star false alarms** (`scripts/planet_only_fpr.py`, after Heller & Hippke 2024): the planet's own transit,
-  without a moon, placed at other times of the real light curve; run on the signals that pass every rejecting test.
+  without a moon, placed at other times of the real light curve, each fake with its own first-pass cadence rejection;
+  run on the signals that pass every rejecting test. Review figures: `scripts/review_figures.py`.
 - **Stacked timing** (`vet.stack_timing`) is recorded as a diagnostic only: on Kepler control planets it flagged
   73 % at p < 0.01, so it cannot separate timing variations from noise in shallow stacks.
 - Scripts of the Kepler study (search, ranking, injections, false alarms, figures) are in `scripts/`; the write-up
-  is `results_kepler/SUMMARY.md`.
+  is `results_kepler2/SUMMARY.md` (first run: `results_kepler/SUMMARY.md`).
+- **First-pass cadence rejection** (`search.first_pass_trend`, `search.long_runs`): cadences more than 5 sigma above
+  the first-pass trend are dropped only in runs of at most 1 h (cosmic rays, short flares). On fast-varying stars the
+  trend lags beside the masked transits, and the old rule cut hours of good data there, which Pandora's detrending
+  turned into moon-like dips (Kepler-318 c). `scripts/first_pass_check.py` lists the planets the rule changes.
+- **Per-transit fits** need 8 points per window (`transit.MIN_PTS_TRANSIT`; 20 dropped every Kepler transit
+  shorter than ~3.3 h).
+- **Screening in the final runs** (`vet.flags`, `vet.part_rejects`): a rerun that would reject is retried at
+  Pandora's 0.999 recall preset (`search.detect_screen`); a search fit at a planet prior edge is refitted, with all
+  its reruns, with wider planet priors, and only a planet-only fit still at an edge rejects; the aligned test
+  rejects when the moon transit is lost, and its refit without the strongest transit needs ln B >= 2.8
+  (`vet.ALIGNED_DROP1_MIN`, 90 % of injected moons kept); flags about one channel reject only that channel;
+  centroid shifts reject only when they follow the flux; crowding and momentum dumps are cautions; two-transit
+  signals that cannot be refitted go to a "cannot be tested" tier. Depth by Kepler season and a depth trend are
+  recorded (`depth_season_sigma`, `depth_trend_sigma`) but reject nothing.
+- **End-to-end completeness** (`scripts/kepler_end_to_end.py`, Kepler and, with `EXOMOONS_RUN=all2`, TESS with
+  its own period bins): moons injected into real light curves and run through the search, signal selection and the
+  whole screening; the stored records let flag rules be re-applied (`scripts/kepler_e2e_summary.py`).
+- **Moon locked to the planet** (diagnostic, found after reviewing the survivors): the fitted moon period divides
+  the planet's to within 5 % of an integer for 32-36 % of real Pandora signals (46 % at ln B > 30) but for 11 % of
+  injected moons that Pandora finds. A locked moon sits at the same place at every transit, so Pandora can use it to
+  model the transit's shape or slow depth changes between sectors. Recorded, not used to reject (see
+  `results_all2/SUMMARY.md`).
 - **Depths no moon explains** (vetting, added in the full-archive run): a moon can deepen a transit by at
   most ~49% (radius <= 0.7 planet radii) but cannot remove it, and its extra depth changes from transit to
   transit. Flagged: covered epochs shallower than (deeper half) / 1.49 at > 5 sigma, including epochs the

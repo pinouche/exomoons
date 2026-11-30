@@ -1,5 +1,12 @@
 # Exomoon search in Kepler data (quarters 0-17, 2009-2013)
 
+> **Superseded by the final run, `results_kepler2/SUMMARY.md` (30 Nov 2026).** This first run is kept as a record.
+> Two statements below were wrong, both because of pipeline bugs fixed in the final run: Kepler-318 c's transits
+> are not "too shallow to time" (the per-transit fits required 20 points, which dropped every Kepler transit
+> shorter than ~3.3 h; 69 of its 89 transits are timed in the final run), and its signal "stronger than all 100
+> fakes" came from the first-pass cadence rejection cutting hours of data beside its transits, which the fakes
+> did not get (see `results_kepler/k318c/`). In the final run Kepler-318 c is rejected.
+
 ## Result
 
 **No credible exomoon.** The closest call is Kepler-318 c. All 2,768 Kepler planets and candidates with orbits of 10 days or more (plus the

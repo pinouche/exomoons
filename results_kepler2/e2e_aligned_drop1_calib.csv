@@ -1,0 +1,109 @@
+pid,r_moon,a_frac,n_ep,ad1,dlnz_al,dlnz,pass_else,others
+KOI-1599.02,1.0,0.45,99,,,8.055693482659308,False,"Pandora fit at a prior edge (moon at its size / mass limit, with wider planet priors)"
+KOI-1455.01,1.0,0.45,55,4.226260489176184,7.866769570551469,3.377245221962653,False,Pandora signal vanishes without the two strongest transits
+KOI-1455.01,1.0,0.25,55,-0.06283836031377632,7.982444405624619,3.475733522728092,False,Pandora signal vanishes without the two strongest transits
+KOI-1455.01,2.0,0.45,55,3.103910360592522,7.267359273206694,5.330564103915208,False,Pandora signal vanishes without the two strongest transits
+KOI-1455.01,4.0,0.25,55,4.038827310032275,3.2651603702277043,8.16249835824965,False,Pandora signal vanishes without the two strongest transits
+KOI-641.01,1.0,0.45,94,2.8879499090917307,4.237713583824188,17.883943944318617,True,
+KOI-1599.02,1.0,0.25,99,16.242312131334074,19.529893558978983,16.295651795256617,False,Pandora fit at a prior edge (moon at its size / mass limit)
+KOI-641.01,1.0,0.25,94,4.714874180377592,3.0697207812465876,13.159007234541376,False,Pandora signal gone with a simultaneous GP noise model
+KOI-757.01,3.0,0.45,68,,-1.2263934394577518,7.0153916757209345,False,no moon transit once each transit's own timing and duration are taken out
+KOI-1455.01,6.0,0.25,56,-0.12460919566285611,6.337249110287985,67.2782906013806,False,Pandora result not robust to detrending/seed
+KOI-757.01,3.0,0.25,68,29.21447078877918,44.696124684236565,10.83846677730594,True,
+KOI-1455.01,3.0,0.45,55,4.475422721688915,4.545290192418861,28.26071841216185,True,
+KOI-4804.01,1.0,0.1,54,,2.2468801052102663,5.7018461828660065,False,no moon transit once each transit's own timing and duration are taken out
+KOI-1455.01,4.0,0.45,55,11.228214794886526,8.435692789793052,87.73175215734625,True,
+KOI-757.01,2.0,0.45,68,1.1446812558650663,4.501384080479852,20.911961309700473,True,
+KOI-757.01,4.0,0.25,68,132.92123431372534,158.72480991470434,236.48625634223708,True,
+KOI-1473.01,1.0,0.25,47,,1.9120654731524382,7.620045995047008,False,no moon transit once each transit's own timing and duration are taken out
+KOI-1473.01,1.0,0.45,47,,2.2187614454031745,9.519014712859075,False,no moon transit once each transit's own timing and duration are taken out
+KOI-757.01,4.0,0.45,68,13.858983235694268,26.445869340446848,42.29653357943721,True,
+KOI-707.01,3.0,0.45,61,,0.04091939676095535,7.335988397996061,False,no moon transit once each transit's own timing and duration are taken out ; known TTV planet (NASA Exoplanet Archive)
+KOI-1473.01,3.0,0.45,47,,2.858551347597654,61.655812760997605,False,no moon transit once each transit's own timing and duration are taken out
+KOI-1473.01,2.0,0.45,47,3.473005631555907,3.8904060492600365,9.32964878904761,True,
+KOI-716.01,1.0,0.45,39,,,5.1787261910679945,False,Pandora result not robust to detrending/seed ; Pandora signal gone with wider planet priors
+KOI-707.01,3.0,0.25,61,10.210507194875845,39.69146711653639,52.28880722664326,False,known TTV planet (NASA Exoplanet Archive)
+KOI-1473.01,3.0,0.25,47,2.906680098470133,6.062670584889247,6.42474832524681,True,
+KOI-716.01,2.0,0.1,39,29.407114584065937,40.15349291433034,71.83872962505376,True,
+KOI-1473.01,4.0,0.25,47,3.5116099597232733,4.069459230575944,10.784810616791674,True,
+KOI-716.01,2.0,0.25,39,12.01181093312016,25.956498596997392,30.75847235812489,False,Pandora signal vanishes without the two strongest transits
+KOI-846.01,2.0,0.45,50,,,-1.5569872464448054,True,
+KOI-1473.01,4.0,0.45,47,2.8855098738512197,5.912593289000142,94.45727631328862,True,
+KOI-1473.01,2.0,0.25,47,2.6315095156498955,3.783932661979975,4.658234621533666,True,
+KOI-846.01,2.0,0.25,50,6.3756646715528404,7.089650882469641,14.149446446206184,False,Pandora signal vanishes without the two strongest transits
+KOI-846.01,4.0,0.45,50,1057.9361157247943,1166.6093066477279,3458.392934557769,True,
+KOI-846.01,3.0,0.45,50,173.58179013810445,247.17196584618182,931.6366808057484,True,
+KOI-271.02,1.0,0.1,50,12.376004164053256,19.426909668014446,6.516842767613639,False,background feature in wing ; Pandora result not robust to detrending/seed ; known TTV planet (NASA Exoplanet Archive)
+KOI-846.01,6.0,0.45,50,8334.386379063802,8792.516727910514,8917.892756539566,True,
+KOI-846.01,6.0,0.25,50,1895.4681803358449,2026.5980154235094,3583.4304905425615,True,
+KOI-846.01,3.0,0.25,50,79.83797026502657,146.88528940731067,270.4718432748899,True,
+KOI-1203.01,2.0,0.45,31,,,10.563514662571606,False,"Pandora fit at a prior edge (moon at its size / mass limit, with wider planet priors) ; known TTV planet (NASA Exoplanet Archive)"
+KOI-2728.01,3.0,0.1,25,,,0.1155633721902802,False,stacked dip too deep for a moon smaller than the planet ; stacking signal sits at the transit edges (gone with a wider hidden zone) ; known TTV planet (NASA Exoplanet Archive)
+KOI-271.02,1.0,0.25,50,24.80694330704057,21.68772398391195,21.879090239464972,False,Pandora result not robust to detrending/seed ; known TTV planet (NASA Exoplanet Archive)
+KOI-1203.01,1.0,0.25,31,2.0479152724711867,4.562948248662451,3.194988989044873,False,Pandora signal vanishes without the two strongest transits ; known TTV planet (NASA Exoplanet Archive)
+KOI-271.02,1.0,0.45,50,20.365214484716148,27.923273153147193,28.862458278649346,False,Pandora result not robust to detrending/seed ; known TTV planet (NASA Exoplanet Archive)
+KOI-2028.01,1.0,0.25,23,,,-0.1514290395482476,False,TDVs too large for any moon ; known companion planet (planet-planet TTVs)
+KOI-2028.01,2.0,0.25,23,,-0.10506251417820067,5.75547253107402,False,no moon transit once each transit's own timing and duration are taken out
+KOI-366.01,4.0,0.25,18,,,8.256105286296417,False,Pandora result not robust to detrending/seed ; Pandora signal gone with wider planet priors
+KOI-366.01,3.0,0.45,18,,2.8383556097678593,26.93890359756648,False,no moon transit once each transit's own timing and duration are taken out
+KOI-366.01,6.0,0.25,18,,,36.1090421449083,False,Pandora result not robust to detrending/seed ; Pandora signal gone with wider planet priors
+KOI-2167.03,2.0,0.1,4,,,101.97273830352856,False,"planet-only fit at a prior edge, also with wider planet priors (ln B inflated) ; known TTV planet (NASA Exoplanet Archive)"
+KOI-2167.03,2.0,0.45,3,,,115.33073860570886,False,"planet-only fit at a prior edge, also with wider planet priors (ln B inflated) ; known TTV planet (NASA Exoplanet Archive)"
+KOI-2167.03,3.0,0.25,3,,,116.00115292957145,False,"planet-only fit at a prior edge, also with wider planet priors (ln B inflated) ; known TTV planet (NASA Exoplanet Archive)"
+KOI-2167.03,3.0,0.45,3,,,111.76257530983604,False,"planet-only fit at a prior edge, also with wider planet priors (ln B inflated) ; known TTV planet (NASA Exoplanet Archive)"
+KOI-2167.03,4.0,0.1,11,,,109.11784196594756,False,"planet-only fit at a prior edge, also with wider planet priors (ln B inflated) ; known TTV planet (NASA Exoplanet Archive)"
+KOI-2167.03,4.0,0.25,7,,,115.17257216237788,False,"planet-only fit at a prior edge, also with wider planet priors (ln B inflated) ; known TTV planet (NASA Exoplanet Archive)"
+KOI-4626.01,1.0,0.1,14,,,0.9176959788309204,False,stacked dip too deep for a moon smaller than the planet ; stacking signal sits at the transit edges (gone with a wider hidden zone)
+KOI-4626.01,1.0,0.45,14,,,1.1168146441316935,False,stacked dip too deep for a moon smaller than the planet ; stacking signal sits at the transit edges (gone with a wider hidden zone)
+KOI-4626.01,2.0,0.1,14,,,1.211229840787837,False,stacked dip too deep for a moon smaller than the planet ; stacking signal sits at the transit edges (gone with a wider hidden zone)
+KOI-1299.01,6.0,0.1,25,5.851225899944382,4.21274279577699,6.603002729454374,False,Pandora signal vanishes without the two strongest transits
+KOI-1901.01,2.0,0.45,16,2.300191328334165,5.402737075638015,4.097380045366265,False,Pandora signal vanishes without the two strongest transits
+KOI-366.01,6.0,0.45,18,4.656801259833173,3.6706975866457583,7.010017105664531,False,Pandora signal vanishes without the two strongest transits
+KOI-1299.01,6.0,0.45,26,1.9869272755371412,8.495480129832458,6.380875265695295,False,Pandora signal vanishes without the two strongest transits
+KOI-366.01,4.0,0.45,18,3.9118582199138245,6.563581395786343,125.29242200235416,False,Pandora result not robust to detrending/seed
+KOI-1288.01,3.0,0.25,11,36.64902814219067,60.80241544243995,69.35121877978202,True,
+KOI-1288.01,2.0,0.45,11,5.191021428699628,6.783138307568606,50.25436462340667,True,
+KOI-1288.01,3.0,0.45,11,11.484080350281033,18.1431487237885,486.82395336659306,True,
+KOI-1288.01,4.0,0.1,11,31.195151830801365,72.73313959683503,113.9364754640037,True,
+KOI-1288.01,3.0,0.1,11,12.798866654532162,23.540311291328862,50.66788612294181,True,
+KOI-1288.01,4.0,0.25,11,247.1035463632454,294.013608702154,419.7052506230819,True,
+KOI-1288.01,4.0,0.45,11,191.83058089332405,233.80673520300638,986.9618144917824,True,
+KOI-1288.01,6.0,0.1,11,235.18056765693973,209.9861646796087,707.0105865479032,True,
+KOI-1288.01,6.0,0.25,11,1401.0817912319003,1681.6404308473307,2095.310594348614,True,
+KOI-7879.01,1.0,0.25,8,,,12.58663266156114,False,"planet-only fit at a prior edge, also with wider planet priors (ln B inflated)"
+KOI-7879.01,1.0,0.45,8,,,12.64438764516288,False,"planet-only fit at a prior edge, also with wider planet priors (ln B inflated)"
+KOI-7879.01,2.0,0.1,8,,,8.431078015287483,False,"planet-only fit at a prior edge, also with wider planet priors (ln B inflated)"
+KOI-7879.01,2.0,0.25,8,,,9.22083247757243,False,"planet-only fit at a prior edge, also with wider planet priors (ln B inflated)"
+KOI-1288.01,6.0,0.45,11,1126.6035062738233,1310.954836467248,1310.041704774997,True,
+KOI-7879.01,2.0,0.45,8,,,9.81626969735322,False,"planet-only fit at a prior edge, also with wider planet priors (ln B inflated)"
+KOI-7879.01,1.0,0.1,8,,3.063498486875517,10.480509137152069,False,no moon transit once each transit's own timing and duration are taken out
+KOI-7879.01,3.0,0.45,8,,,8.253300274847163,False,"planet-only fit at a prior edge, also with wider planet priors (ln B inflated)"
+KOI-7833.01,1.0,0.1,8,,,28.591426358926483,False,"Pandora fit at a prior edge (moon at its size / mass limit, with wider planet priors)"
+KOI-7833.01,1.0,0.25,8,,,23.50817276203304,False,"Pandora fit at a prior edge (moon at its size / mass limit, with wider planet priors)"
+KOI-7833.01,1.0,0.45,8,,,20.707868935989836,False,"Pandora fit at a prior edge (moon at its size / mass limit, with wider planet priors)"
+KOI-139.01,1.0,0.1,7,,0.09561532701536635,593.0009107415995,False,no moon transit once each transit's own timing and duration are taken out ; known companion planet (planet-planet TTVs) ; known TTV planet (NASA Exoplanet Archive)
+KOI-139.01,1.0,0.25,7,,0.542190769865897,609.863883444724,False,no moon transit once each transit's own timing and duration are taken out ; Pandora fit at a prior edge (moon at its size / mass limit) ; known companion planet (planet-planet TTVs) ; known TTV planet (NASA Exoplanet Archive)
+KOI-139.01,1.0,0.45,7,,1.3061654612820348,483.43569662478114,False,no moon transit once each transit's own timing and duration are taken out ; known companion planet (planet-planet TTVs) ; known TTV planet (NASA Exoplanet Archive)
+KOI-139.01,2.0,0.1,7,,3.506494310109531,599.120924894291,False,no moon transit once each transit's own timing and duration are taken out ; known companion planet (planet-planet TTVs) ; known TTV planet (NASA Exoplanet Archive)
+KOI-7879.01,3.0,0.1,8,4.493097300050124,4.750402224208386,10.3178440417702,False,Pandora signal gone with a simultaneous GP noise model
+KOI-139.01,3.0,0.25,7,14.614202850129459,45.87138951576736,538.2757333294868,False,known companion planet (planet-planet TTVs) ; known TTV planet (NASA Exoplanet Archive)
+KOI-139.01,3.0,0.1,7,44.71023390618649,81.59369579427204,495.2851240834362,False,known companion planet (planet-planet TTVs) ; known TTV planet (NASA Exoplanet Archive)
+KOI-139.01,2.0,0.25,7,4.544402502775711,7.038913937082384,564.7280175269486,False,Pandora fit at a prior edge (moon at its size / mass limit) ; known companion planet (planet-planet TTVs) ; known TTV planet (NASA Exoplanet Archive)
+KOI-7879.01,3.0,0.25,8,2.686302248258869,4.987673074149654,8.132499255226008,True,
+KOI-139.01,2.0,0.45,7,1.667795861149557,16.396720929249113,1082.8375909936944,False,Pandora fit at a prior edge (moon at its size / mass limit) ; known companion planet (planet-planet TTVs) ; known TTV planet (NASA Exoplanet Archive)
+KOI-139.01,3.0,0.45,7,54.162645466050776,159.58890270097947,1193.4388646920718,False,known companion planet (planet-planet TTVs) ; known TTV planet (NASA Exoplanet Archive)
+KOI-139.01,4.0,0.25,7,302.5386462325175,340.37360642977,1545.2039871659513,False,known companion planet (planet-planet TTVs) ; known TTV planet (NASA Exoplanet Archive)
+KOI-139.01,4.0,0.1,7,61.742294018785515,92.17055871976788,483.7082307905075,False,known companion planet (planet-planet TTVs) ; known TTV planet (NASA Exoplanet Archive)
+KOI-3801.01,3.0,0.1,5,,2.6400061619715984,3.3702517530034584,False,no moon transit once each transit's own timing and duration are taken out
+KOI-139.01,4.0,0.45,7,176.06549108220588,238.50431315104925,1486.6647019841091,False,known companion planet (planet-planet TTVs) ; known TTV planet (NASA Exoplanet Archive)
+KOI-3801.01,3.0,0.45,5,,2.0845245203901754,10.1247868419847,False,no moon transit once each transit's own timing and duration are taken out
+KOI-3801.01,4.0,0.45,5,,6.935638878573343,22.055578066533315,False,no moon transit once each transit's own timing and duration are taken out
+KOI-3801.01,6.0,0.45,5,,,-2.61922272588572,True,
+KOI-3801.01,4.0,0.25,5,1.7523477669430463,6.05563561424168,38.10668724863115,False,Pandora signal vanishes without the two strongest transits
+KOI-179.02,2.0,0.1,2,,8.890118586016854,9.673870377206017,False,no moon transit once each transit's own timing and duration are taken out
+KOI-179.02,2.0,0.45,2,,19.505813710427162,6.383934399021342,False,Pandora result not robust to detrending/seed ; untestable: too few transits to test without the strongest one ; untestable: moon transit not testable without its strongest transit (too few transits)
+KOI-3801.01,6.0,0.1,5,14.714314786169098,30.57118758216211,45.554241784042006,True,
+KOI-179.02,3.0,0.25,2,,50.82924854788061,49.722212136062126,False,untestable: too few transits to test without the strongest one ; untestable: moon transit not testable without its strongest transit (too few transits)
+KOI-3801.01,6.0,0.25,5,65.39648529872687,111.7677974031439,539.5952876768309,True,
+KOI-179.02,3.0,0.1,2,,11.188731660574092,32.90728332567525,False,untestable: too few transits to test without the strongest one ; untestable: moon transit not testable without its strongest transit (too few transits)
+KOI-179.02,3.0,0.45,2,,52.62907608875173,36.05355373508331,False,Pandora result not robust to detrending/seed ; untestable: too few transits to test without the strongest one ; untestable: moon transit not testable without its strongest transit (too few transits)
