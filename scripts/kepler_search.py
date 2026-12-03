@@ -26,7 +26,7 @@ if __name__ == "__main__":
     from exomoons import search
     from exomoons.config import RESULTS
     workers = int(sys.argv[1])
-    s = pd.concat([pd.read_csv(RESULTS / f) for f in ["sample_p10.csv", "sample_giants.csv", "sample_k22extra.csv"]
+    s = pd.concat([pd.read_csv(RESULTS / f) for f in ["sample_p10.csv", "sample_giants.csv", "sample_k22extra.csv", "sample_k22second.csv"]
                    if (RESULTS / f).exists()]).drop_duplicates("pid")
     done_tics = set()  # everything is searched again with the corrected fit windows (stellar mass)
     complete = set(search.complete_tics())

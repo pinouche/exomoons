@@ -31,7 +31,7 @@ R_BINS = [(2.0, 3.5), (3.5, 6.0), (6.0, 11.0), (11.0, 25.0)]   # planet radius [
 P_BINS = [(10, 25), (25, 60), (60, 150), (150, 2000)]           # period [d], Kepler (P >= 10 d sample)
 P_BINS_TESS = [(1, 5), (5, 10), (10, 25), (25, 2000)]           # TESS: most planets with room are short-period
 PER_CELL = 2
-PARTS = ["wide", "aligned", "drop2", "drop1", "w3", "w6", "cosine", "sap", "seed3", "seed2", "gp", "wing"]
+PARTS = ["wide", "aligned", "drop2", "drop1", "w3", "w6", "cosine", "sap", "seed3", "seed2", "gp", "wing", "depth"]
 
 
 def select():
@@ -44,7 +44,7 @@ def select():
     pick = []
     for lo, hi in R_BINS:
         for plo, phi in p_bins:
-            cell = ok[ok.rp_re.between(lo, hi, inclusive="left") & ok.period_cat.between(plo, phi, inclusive="left")]
+            cell = ok[ok.rp_re.between(lo, hi, inclusive="left") & ok.period_cat.between(plo, phi, inclusive="left")].sort_values("pid")
             if len(cell):
                 pick += list(rng.choice(cell.pid.to_numpy(), size=min(PER_CELL, len(cell)), replace=False))
     t = ok[ok.pid.isin(pick)][["pid", "tic", "pl_name", "period_cat", "rp_re", "tmag", "n_epochs", "n_planets_star",
@@ -79,8 +79,11 @@ def signals(row, cal):
         x = row.get(f"chi2_{k}")
         row[f"p_{k}_cal"] = float(chi2.sf(x / cc, n - d)) if x is not None and np.isfinite(x) and n - d > 0 else np.nan
         pj = row.get(f"p_{k}_jk")
-        row[f"p_{k}_jk_cal"] = (float(chi2.sf(chi2.isf(pj, n - d - 1) / cc, n - d - 1))
-                                if pj is not None and np.isfinite(pj) and n - d - 1 > 0 else np.nan)
+        dof = n - d - 1
+        stat = row.get(f"chi2_{k}_jk")
+        if stat is None and pj is not None and np.isfinite(pj) and dof > 0:
+            stat = chi2.isf(pj, dof)
+        row[f"p_{k}_jk_cal"] = float(chi2.sf(stat / cc, dof)) if stat is not None and dof > 0 else np.nan
     for col in ["ose_n_ctrl", "ose_z", "ose_fap", "det_candidate", "n_good"]:
         row.setdefault(col, np.nan)
     df = rank.select(pd.DataFrame([row]))
@@ -150,18 +153,21 @@ def job(args):
                  trans=pd.DataFrame(rows) if rows else vet._transits("__none__"))
         v = vet.vet_base(pid, c)
         gone = []
+        from exomoons.config import GAUNTLET, MISSION
+        # JWST: its own reruns (scripts/jwst_rank.py); v2 rule set: gauntlet2's reruns (vet.PANDORA_PARTS)
+        parts = vet.PANDORA_PARTS if MISSION == "jwst" or GAUNTLET == "v2" else PARTS
         if row.get("sig_pandora"):
             v["pandora_checks"] = "run"
-            for i, part in enumerate(PARTS):
+            for i, part in enumerate(parts):
                 r = vet.vet_pandora_part(pid, part, c)
                 v.update(r)
                 if vet.part_rejects(part, r):
-                    gone = [q for q in PARTS[i + 1:]]
+                    gone = [q for q in parts[i + 1:]]
                     break
         v["pandora_cancelled"] = ",".join(gone)
         m = {**row, **{k: val for k, val in v.items() if k not in ("pid",)}, **physical_bounds(row, rows)}
         m["det_warnings_vet"] = v.get("det_warnings")
-        flags, cautions = vet.split_flags(vet.flags(m, m), m)
+        flags, cautions = vet.screen_flags(m)
         out["cautions"] = " ; ".join(cautions)
         # the whole record, so that flag rules can be re-applied later without rerunning (vet.flags(rec, rec))
         out["record"] = json.dumps(search._jsonable({k: val for k, val in m.items()
@@ -194,8 +200,14 @@ def run(workers, redo_screening=False, detect_only=False):
         old = old[old.stage != "error"]
         if redo_screening:
             old = old[old.stage != "screening"]
-        done = set(zip(old.pid, old.r_moon_re, old.a_frac))
+        done = set(zip(old.pid, old.r_moon_re, old.a_frac, old.seed))
     jobs, n_all = [], 0
+    plan_path = os.environ.get("E2E_PLAN")
+    plan = None
+    if plan_path:
+        plan = pd.read_csv(plan_path, usecols=["pid", "r_moon_re", "a_frac", "seed"])
+        plan = plan.set_index(["pid", "r_moon_re", "a_frac"], verify_integrity=True).seed.to_dict()
+    rows = old.to_dict("records") if len(old) else []
     from exomoons import search
     for pid in t.pid:
         s = json.loads((search.OUT / search.safe_name(pid) / "summary.json").read_text())["row"]
@@ -205,24 +217,38 @@ def run(workers, redo_screening=False, detect_only=False):
         ctx = {k: ranked.loc[pid, k] for k in ["ttv_flag", "ecc_cat"] if k in ranked.columns}
         ctx = {k: (None if pd.isna(v) else v) for k, v in ctx.items()}
         for R in inject.RADII:
-            if R * R_EARTH > 0.7 * rp_m:
-                continue
             for f in inject.FRACS:
-                if f * R_H < 2.5 * rp_m:
+                key = (pid, R, f)
+                if plan is not None and key not in plan:
                     continue
+                allowed = R * R_EARTH <= 0.7 * rp_m and f * R_H >= 2.5 * rp_m
+                if not allowed and plan is None:
+                    continue
+                seed = plan[key] if plan is not None else 7000 + n_all
                 n_all += 1  # the seed is the place in the full list: a resumed or variant run injects the same moon
-                if (pid, R, f) not in done:
-                    jobs.append((pid, R, f, 7000 + n_all - 1, ctx, detect_only, s["g_P"]))
+                if (*key, seed) in done:
+                    continue
+                if not allowed:
+                    rows.append(dict(pid=pid, r_moon_re=R, a_frac=f, seed=seed, stage="geometry",
+                                     why="outside the radius or Roche bound with the new planet fit"))
+                    continue
+                jobs.append((pid, R, f, seed, ctx, detect_only, s["g_P"]))
+    if plan is not None and n_all != len(plan):
+        raise ValueError("The injection plan contains trials outside the target list or radius/distance grid")
     jobs.sort(key=lambda j: j[6])  # short periods (many transits, slowest) first
     print(f"{len(jobs)} injections on {t.pid.nunique()} planets ({len(done)} already done)", flush=True)
-    rows, t0 = ([] if not len(old) else old.to_dict("records")), time.time()
+    t0 = time.time()
     with ProcessPoolExecutor(workers, mp_context=mp.get_context("spawn")) as ex:
         futs = [ex.submit(job, j[:6]) for j in jobs]
         for i, fu in enumerate(as_completed(futs), 1):
             rows.append(fu.result())
-            pd.DataFrame(rows).to_csv(outp, index=False)
+            tmp = outp.with_suffix(".tmp")
+            pd.DataFrame(rows).to_csv(tmp, index=False)
+            tmp.replace(outp)
             if i % 10 == 0 or i == len(futs):
                 print(f"{i}/{len(futs)}  {(time.time() - t0) / 60:.1f} min", flush=True)
+    if not jobs and rows:
+        pd.DataFrame(rows).to_csv(outp, index=False)
     print("done", flush=True)
 
 

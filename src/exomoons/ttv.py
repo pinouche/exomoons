@@ -45,11 +45,19 @@ def stats(rows, err_scale=1.0):
                oc_rms_min=float(1440 * np.std(oc)), tc_err_med_min=float(1440 * np.median(stc)),
                dur_scatter=float(np.std(s)), dur_err_med=float(np.median(ss)))
     if n >= 4:
-        j = int(np.argmax((oc / stc) ** 2))
+        # Removing a point lets the ephemeris move. The actual reduction in the
+        # refitted chi-square is its squared weighted residual divided by 1-h.
+        w = stc ** -2
+        x = ep - np.average(ep, weights=w)
+        leverage = w / w.sum() + w * x**2 / np.sum(w * x**2)
+        j = int(np.argmax((oc / stc) ** 2 / np.maximum(1 - leverage, np.finfo(float).eps)))
         keep = np.arange(n) != j
         _, _, oc2 = linear_ephemeris(ep[keep], tc[keep], stc[keep])
-        out["p_ttv_jk"] = float(chi2d.sf(np.sum((oc2 / stc[keep]) ** 2), n - 3))
-        j = int(np.argmax(((s - sbar) / ss) ** 2))
+        out["chi2_ttv_jk"] = float(np.sum((oc2 / stc[keep]) ** 2))
+        out["p_ttv_jk"] = float(chi2d.sf(out["chi2_ttv_jk"], n - 3))
+        w = ss ** -2
+        j = int(np.argmax(((s - sbar) / ss) ** 2 / np.maximum(1 - w / w.sum(), np.finfo(float).eps)))
         keep = np.arange(n) != j
-        out["p_tdv_jk"] = float(chi2d.sf(_const_chi2(s[keep], ss[keep])[0], n - 2))
+        out["chi2_tdv_jk"] = _const_chi2(s[keep], ss[keep])[0]
+        out["p_tdv_jk"] = float(chi2d.sf(out["chi2_tdv_jk"], n - 2))
     return out

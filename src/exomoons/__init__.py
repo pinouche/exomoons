@@ -1,6 +1,7 @@
-"""Exomoon search in recent TESS light curves.
+"""Exomoon search in TESS, Kepler and CoRoT light curves.
 
-Stages (run in order with `uv run exomoons <stage>`):
+The run is chosen with EXOMOONS_RUN (config.py); the default, all2_rerun, is the full TESS archive searched again
+from the raw light curves (README.md: "Default TESS run"). Stages (run in order with `uv run exomoons <stage>`):
   catalog   build results/planets.csv and results/targets.csv from data/catalogs/
   download  fetch light curves for the targets into data/raw/ (resumable), write the run's manifest
   search    per-planet timing, stacking and Pandora tests -> results/search_results.csv

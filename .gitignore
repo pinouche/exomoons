@@ -19,6 +19,7 @@ dist/
 # manifests, all re-fetchable
 data/
 
-# Per-target search outputs (thousands of json/csv/npz files, regenerable).
-# Top-level CSVs, SUMMARY.md and figures in results*/ stay tracked.
-results*/search/
+# Analysis scripts and every results folder (results, results_all2,
+# results_multi, ...) stay out of the repo
+scripts/
+results*/

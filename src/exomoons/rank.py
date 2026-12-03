@@ -10,17 +10,23 @@ from scipy.optimize import brentq
 from scipy.stats import chi2
 
 from . import search, vet
-from .config import MISSION, RESULTS
+from .config import GAUNTLET, MISSION, RESULTS, RUN
 
 P_TIMING = 1e-3      # TTV / TDV threshold after calibration
 P_TIMING_JK = 1e-2   # ... and still significant without the most deviant transit
+
+
+# reference planets needed to calibrate the timing errors; CoRoT has only 18 (single-planet systems with >= 5 good
+# transits and SNR >= 20), and leaving its errors uncalibrated would let red noise through as TTVs. JWST: 9 planets
+# with >= 3 timed transits and no known TTVs (calibrate), whose median chi^2 per degree of freedom is ~5
+MIN_CAL = {"corot": 10, "jwst": 8}.get(MISSION, 20)
 
 
 def chi2_scale(x, dof):
     """Factor c such that chi2 / c has median CDF 0.5 over the population (c >= 1: errors only inflated)."""
     ok = np.isfinite(x) & (dof > 0)
     x, dof = x[ok], dof[ok]
-    if len(x) < 20:
+    if len(x) < MIN_CAL:
         return 1.0
     f = lambda c: np.median(chi2.cdf(x / c, dof)) - 0.5  # noqa: E731
     try:
@@ -32,25 +38,41 @@ def chi2_scale(x, dof):
 
 def calibrate(df):
     ref = df[(df.n_good >= 5) & (df.n_planets_star == 1) & (df.g_snr >= 20)]
+    if MISSION == "jwst":
+        # one JWST planet has >= 5 timed transits on a single-planet star: the reference is every planet with >= 3
+        # timed transits and no known timing variations (NASA Exoplanet Archive ttv_flag), siblings or not
+        ref = df[(df.n_good >= 3) & (df.g_snr >= 20) & (df.get("ttv_flag", pd.Series(0, index=df.index)).fillna(0) != 1)]
     c_ttv = chi2_scale(ref.chi2_ttv.to_numpy(), ref.n_good.to_numpy() - 2)
     c_tdv = chi2_scale(ref.chi2_tdv.to_numpy(), ref.n_good.to_numpy() - 1)
     df = df.copy()
     n = df.n_good
     df["p_ttv_cal"] = chi2.sf(df.chi2_ttv / c_ttv, n - 2)
     df["p_tdv_cal"] = chi2.sf(df.chi2_tdv / c_tdv, n - 1)
-    df["p_ttv_jk_cal"] = chi2.sf(chi2.isf(df.p_ttv_jk, n - 3) / c_ttv, n - 3)
-    df["p_tdv_jk_cal"] = chi2.sf(chi2.isf(df.p_tdv_jk, n - 2) / c_tdv, n - 2)
+    for ch, scale, dof in [("ttv", c_ttv, n - 3), ("tdv", c_tdv, n - 2)]:
+        # Older search rows stored only a p-value. New rows retain the statistic
+        # even when its uncalibrated survival probability underflows.
+        statistic = pd.Series(chi2.isf(df[f"p_{ch}_jk"], dof), index=df.index)
+        if f"chi2_{ch}_jk" in df:
+            statistic = df[f"chi2_{ch}_jk"].combine_first(statistic)
+        df[f"p_{ch}_jk_cal"] = chi2.sf(statistic / scale, dof)
     return df, dict(c_ttv=c_ttv, c_tdv=c_tdv, n_ref=len(ref))
 
 
 def select(df):
     df = df.copy()
+    for col in ("ose_n_ctrl", "ose_z", "ose_fap"):  # JWST: no stacking test ran (no transit-free control stretches)
+        if col not in df:
+            df[col] = np.nan
     analysed = df.status == "ok"
     df["sig_pandora"] = analysed & (df.det_candidate == True)  # noqa: E712 - column has NaN for skipped rows
     # two-transit planets: Pandora's jackknife (without the transit carrying most of the fit) leaves one transit and
     # tests nothing; ln B above the threshold makes them a signal, screened for the "cannot be tested" tier
-    if "n_epochs" in df and "dlnz" in df:
-        df["sig_pandora"] |= analysed & (df.n_epochs == 2) & (df.dlnz >= 3)
+    if "n_epochs" in df and "dlnz" in df:  # (JWST: also single-transit planets)
+        df["sig_pandora"] |= analysed & df.n_epochs.between(1, 2) & (df.dlnz >= 3)
+    if GAUNTLET == "v2":  # ln B >= 3 and the evidence consistent across transits, in place of the epoch jackknife
+        from . import gauntlet2
+        df["sig_pandora"] = analysed & pd.Series([gauntlet2.sig_pandora_v2(r) for r in df.to_dict("records")],
+                                                 index=df.index, dtype=bool)
     df["sig_ttv"] = analysed & (df.n_good >= 4) & (df.p_ttv_cal < P_TIMING) & (df.p_ttv_jk_cal < P_TIMING_JK)
     df["sig_tdv"] = analysed & (df.n_good >= 4) & (df.p_tdv_cal < P_TIMING) & (df.p_tdv_jk_cal < P_TIMING_JK)
     df["sig_ose"] = (analysed & (df.ose_n_ctrl >= 19) & (df.ose_z >= 3)
@@ -73,16 +95,18 @@ def _vet_part(pid, part):
         return {f"error_{part}": f"{type(e).__name__}: {e}"}
 
 
-def vet_all(cand, workers=14, rerun_all=MISSION == "kepler"):
+def vet_all(cand, workers=14, rerun_all=RUN in ("all2", "all2_rerun") or MISSION in ("kepler", "corot", "jwst"),
+            parts=None):
     """Quick checks for every signal, then the Pandora reruns for the Pandora signals that pass them
     (rerun_all: for every Pandora signal, so each gets the full physical screening whatever its quick-check
-    flags say; default in the Kepler run, after the TESS shortlist showed what the skipped reruns had hidden).
+    flags say; default in the Kepler and CoRoT runs, after the TESS shortlist showed what the skipped reruns had hidden).
 
     Each rerun is its own job (largest first, the most often decisive kind first), so no planet's six reruns
     queue up in one worker. Once a rerun rejects a signal, the signal's reruns that have not started yet are
     cancelled and listed in pandora_cancelled; signals already rejected by the quick checks (other than the
     context flags) get pandora_checks = 'skipped ...'."""
     t0 = time.time()
+    parts = vet.PANDORA_PARTS if parts is None else parts
     out = {}
     with ProcessPoolExecutor(workers, initializer=search._init) as ex:
         order = cand.sort_values("n_sectors", ascending=False).pid.tolist()
@@ -104,9 +128,9 @@ def vet_all(cand, workers=14, rerun_all=MISSION == "kepler"):
                 todo.append(pid)
         cost = cand.set_index("pid").det_cpu_s.fillna(0.0)
         todo.sort(key=lambda q: -cost.get(q, 0.0))
-        print(f"Pandora reruns for {len(todo)} signals ({len(todo) * len(vet.PANDORA_PARTS)} jobs at most)", flush=True)
+        print(f"Pandora reruns for {len(todo)} signals ({len(todo) * len(parts)} jobs at most)", flush=True)
         futs, mine = {}, defaultdict(list)
-        for part in vet.PANDORA_PARTS:
+        for part in parts:
             for pid in todo:
                 f = ex.submit(_vet_part, pid, part)
                 futs[f] = (pid, part)
@@ -145,6 +169,9 @@ def add_context(df):
 def run(workers=14):
     df = add_context(pd.read_csv(RESULTS / "search_results.csv", low_memory=False))
     df, cal = calibrate(df)
+    if GAUNTLET == "v2":  # a search made before v2: its consistency tests (scripts/gauntlet_v2_real.py consist)
+        from . import gauntlet2
+        df = gauntlet2.with_consistency(df)
     df = select(df)
     df.to_csv(RESULTS / "search_results_ranked.csv", index=False)
     (RESULTS / "calibration.json").write_text(json.dumps(cal, indent=1))
@@ -188,7 +215,7 @@ def add_physical_bounds(m):
                   errors="ignore").merge(pd.DataFrame(rows), on="pid", how="left")
 
 
-def combine(cand=None, v=None):
+def combine(cand=None, v=None, out_name="candidates.csv"):
     """Merge signals with vetting results and apply the flags (rerunnable from saved files)."""
     if cand is None:
         df = pd.read_csv(RESULTS / "search_results_ranked.csv")
@@ -198,7 +225,7 @@ def combine(cand=None, v=None):
     m = cand.merge(v, on="pid", how="left", suffixes=("", "_vet"))
     m = add_physical_bounds(m)
     recs = m.to_dict("records")
-    split = [vet.split_flags(vet.flags(r, r), r) for r in recs]  # vetting and search fields share one row
+    split = [vet.screen_flags(r) for r in recs]  # vetting and search fields share one row
     m["flags"] = [" ; ".join(rej) for rej, _ in split]
     m["cautions"] = [" ; ".join(cau) for _, cau in split]
     m["survives"] = m["flags"].eq("")
@@ -209,7 +236,7 @@ def combine(cand=None, v=None):
     # radii, none of the 1 R_earth moons found through the planet's wobble), so it ranks, it does not reject.
     wing = m["cand_wing"] if "cand_wing" in m else pd.Series(False, index=m.index)
     m["strong"] = m["survives"] & wing.map(lambda x: vet._yes(x))
-    m.to_csv(RESULTS / "candidates.csv", index=False)
+    m.to_csv(RESULTS / out_name, index=False)
     print(f"{len(m)} planets with signals; survivors: {int(m['survives'].sum())}, of which with the moon's own "
           f"transits outside the planet's: {int(m['strong'].sum())}", flush=True)
     return m

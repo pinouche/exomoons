@@ -18,9 +18,13 @@ import pandas as pd
 
 from . import dilution, lc as lcmod
 from . import ose, transit as tr, ttv
-from .config import CLIP_RUN_MAX_S, MIN_TRANSITS, MISSION, RESULTS
+from .config import CLIP_RUN_MAX_S, GAUNTLET, MIN_TRANSITS, MISSION, RESULTS
 from .physics import (HILL_STABLE_FRACTION, M_EARTH, M_SUN, R_SUN, hill_time, ld_quadratic,
                       semi_major_axis)
+
+if MISSION == "jwst":  # JWST visits: per-visit systematics in place of the biweight detrending (jwst.py)
+    from . import jwst as _jwst
+    _jwst.install()
 
 OUT = RESULTS / "search"
 MIN_SNR = 7.0
@@ -97,6 +101,8 @@ def fit_planet(p, t, flat0, sig0, cad, ok0, span, dur):
     g = tr.fit_global(t[win], flat0[win], sig0[win], cad[win], Tref, Pb, k0, dur, ld_quadratic(p.teff))
     if g is None:
         return None, "fit_failed"
+    if MISSION == "jwst":  # one JWST transit does not measure the period: the catalog's
+        g = _jwst.single_visit_period(p, g, t[win])
     if g["snr"] < MIN_SNR:
         return g, "low_snr"
     # a duration far from the catalog's suggests a wrong signal, unless the fit is a strong detection
@@ -121,23 +127,69 @@ FORCE_WIDE = False
 # moon (end-to-end injections: a 6 R_earth moon, ln B 3580, "gone" without its two strongest of 50 transits)
 # would be rejected by sampler misses alone
 RETRY_RECALL = 0.999
+# Near-threshold screening decisions by the median of several seeds (default on; EXOMOONS_SEED_MEDIAN=0 restores the
+# single-run rule of the runs made before it). Added 2026-12-01 after HD 207897 b (TOI-1611.01): its aligned test
+# without the strongest transit gave 3.96 in the screening (threshold 2.8), but 1.3 on average over 9 seeds at recall
+# 0.95 and 2.5 over 5 at 0.999; the single retry above only ever re-tests a failure, so a borderline signal had two
+# chances to pass and a borderline pass was never checked. With the rule, any rerun whose ln B lands within
+# MEDIAN_MARGIN of its threshold, passing or failing, is decided by the median of MEDIAN_RUNS runs at MEDIAN_RECALL
+# (each with its own seeds); the reported result is that median run (its jackknife, moon and warnings).
+SEED_MEDIAN = os.environ.get("EXOMOONS_SEED_MEDIAN", "1") == "1"
+MEDIAN_MARGIN = float(os.environ.get("EXOMOONS_MEDIAN_MARGIN", "3.0"))
+MEDIAN_RUNS = int(os.environ.get("EXOMOONS_MEDIAN_RUNS", "5"))
+MEDIAN_RECALL = 0.999
+if MEDIAN_RUNS < 1 or MEDIAN_RUNS % 2 == 0:
+    raise ValueError("EXOMOONS_MEDIAN_RUNS must be odd, so that the median is one of the runs")
 
 
-def detect_screen(like, priors, seed=1, need="candidate"):
+def detect_screen(like, priors, seed=1, need="candidate", min_dlnz=3.0):
     """pandora.detect for a screening rerun, repeated once at RETRY_RECALL (another seed) when the result would
-    reject: need="candidate" (a candidate is required) or "dlnz" (ln B >= 3 is required). Returns the better run,
-    with det["retried"] set."""
+    reject: need="candidate" requires a candidate, and "dlnz" tests min_dlnz. When repeated, report the
+    higher-budget estimate, including when it lowers the evidence.
+
+    With SEED_MEDIAN, a result within MEDIAN_MARGIN of the threshold (after the retry, if one ran) is replaced by
+    the median of MEDIAN_RUNS runs at MEDIAN_RECALL; the retry counts as the first of them. The returned dict then
+    has dlnz_runs (every ln B of those runs) and median_of (their number)."""
     import pandoramoon as pandora
-    det = pandora.detect(like, priors, recall=0.95, threads=1, seed=seed)
-    ok = det["candidate"] if need == "candidate" else det["dlnz"] >= 3
+    if MISSION == "jwst":  # a single transit cannot pass the jackknife: its signals are judged by ln B
+        def _detect(*a, **k):
+            return single_epoch(pandora.detect(*a, **k))
+    else:
+        _detect = pandora.detect
+    det = _detect(like, priors, recall=0.95, threads=1, seed=seed)
+    thr = min_dlnz if need == "dlnz" else float(det["settings"]["threshold"])
+    ok = det["candidate"] if need == "candidate" else det["dlnz"] >= min_dlnz
     det["retried"] = False
-    if ok:
+    if ok and not (SEED_MEDIAN and det["dlnz"] < thr + MEDIAN_MARGIN):
         return det
-    det2 = pandora.detect(like, priors, recall=RETRY_RECALL, threads=1, seed=seed + 100)
-    det2["retried"] = True
-    if need == "candidate":
-        return det2 if (det2["candidate"], det2["dlnz"]) > (det["candidate"], det["dlnz"]) else det
-    return det2 if det2["dlnz"] > det["dlnz"] else det
+    runs = []
+    if not ok:
+        det = _detect(like, priors, recall=RETRY_RECALL, threads=1, seed=seed + 100)
+        det["retried"] = True
+        runs.append(det)
+    if not SEED_MEDIAN or abs(det["dlnz"] - thr) >= MEDIAN_MARGIN:
+        return det
+    # seeds far apart: detect() gives its planet run `seed` and its moon runs seed + 7 + 101 j (j < 6 at 0.999)
+    k = 0
+    while len(runs) < MEDIAN_RUNS:
+        k += 1
+        runs.append(_detect(like, priors, recall=MEDIAN_RECALL, threads=1, seed=seed + 100 + 1000 * k))
+    runs.sort(key=lambda d: d["dlnz"])
+    med = runs[len(runs) // 2]
+    med["retried"] = True
+    med["dlnz_runs"] = [float(d["dlnz"]) for d in runs]
+    med["median_of"] = len(runs)
+    return med
+
+
+def single_epoch(det):
+    """JWST run: Pandora's epoch jackknife needs two transits, so with a single transit in the light curve its
+    'candidate' is ln B above the threshold (as the signal selection does for one- and two-transit planets); such
+    signals are told apart later only as untestable (no refit without their strongest transit)."""
+    if len(det["jackknife"].get("epochs", [])) < 2:
+        det["candidate"] = bool(det["interesting"])
+        det["single_epoch"] = True
+    return det
 
 
 def planet_priors(p, g, t, wide=False):
@@ -197,7 +249,7 @@ def window_errors(lcp, cad, sector):
     observed at several cadences get a robust per-sector scatter times Pandora's red-noise factor
     (Pandora's point-to-point estimate only sees the shortest cadence)."""
     err = lcp["flux_err"]
-    if len(np.unique(cad)) < 2:
+    if len(np.unique(cad)) < 2 or MISSION == "jwst":  # JWST: per-visit noise from jwst.prepare_lightcurve
         return err
     win, fa = lcp["in_window"], lcp["flat"]
     sw = sector[win]
@@ -210,27 +262,33 @@ def window_errors(lcp, cad, sector):
     return np.where(np.isfinite(out) & (out > 0), out, err)
 
 
-def planet_likelihood(lcp, cad, sector, P, sel=None):
+def planet_likelihood(lcp, cad, sector, P, sel=None, depth_tau=None):
     """Pandora likelihood of the fit windows; exposures of 10 min or longer are integrated over 5
     sub-exposures (Pandora: needed for unbiased Bayes factors on long-cadence data).
-    sel: optional mask over the window points (e.g. to drop transits)."""
+    sel: optional mask over the window points (e.g. to drop transits).
+    depth_tau: {group label: prior width} -> a free depth factor per (sector, cadence) group in both models,
+    integrated out (depthfit.py; labels from depthfit.group_label)."""
     import pandoramoon as pandora
     t, f, err, cw = lcp["time"], lcp["flux"], window_errors(lcp, cad, sector), cad[lcp["in_window"]]
+    sw = sector[lcp["in_window"]]
     if sel is not None:
-        t, f, err, cw = t[sel], f[sel], err[sel], cw[sel]
-    if cw.max() >= 600:
-        k = 5
+        t, f, err, cw, sw = t[sel], f[sel], err[sel], cw[sel], sw[sel]
+    k = 5 if cw.max() >= 600 else 1
+    if k > 1:
         off = (np.arange(k) + 0.5 - k / 2) / k
-        ts = (t[:, None] + off[None, :] * (cw[:, None] / 86400)).ravel()
-        return pandora.Likelihood(ts, f, err, epoch_distance=P, supersampling_factor=k)
-    return pandora.Likelihood(t, f, err, epoch_distance=P)
+        t = (t[:, None] + off[None, :] * (cw[:, None] / 86400)).ravel()
+    if depth_tau is not None:
+        from . import depthfit
+        return depthfit.likelihood(t, f, err, P, k, depthfit.group_label(sw, cw), depth_tau)
+    return pandora.Likelihood(t, f, err, epoch_distance=P, supersampling_factor=k)
 
 
 def analyse_planet(p, g, lcd, keep, others_note, prep_kw=None, seed=1, pandora_only=False,
-                   skip_no_room=True, wide_priors=False):
+                   skip_no_room=True, wide_priors=False, depth_tau=None):
     """Full per-planet analysis.
 
     pandora_only=True: only detrend + Pandora detect (vetting variants).
+    depth_tau: a depth factor per (sector, cadence) group in both of Pandora's models (planet_likelihood).
     skip_no_room=True: planets whose Hill-stable zone reaches no further than ~1.5 Roche radii cannot keep
     a moon large enough for TESS; the moon tests are skipped for them (in the first run, vetting rejected
     every signal on such planets)."""
@@ -259,9 +317,9 @@ def analyse_planet(p, g, lcd, keep, others_note, prep_kw=None, seed=1, pandora_o
     if len(lcp["time_all"]) != len(t):
         raise RuntimeError("prepare_lightcurve changed the time array")
     if pandora_only:  # a screening rerun
-        det = detect_screen(planet_likelihood(lcp, cad, sector, g["P"]), priors, seed=seed)
+        det = detect_screen(planet_likelihood(lcp, cad, sector, g["P"], depth_tau=depth_tau), priors, seed=seed)
         return dict(dlnz=det["dlnz"], candidate=det["candidate"], jk_passed=det["jackknife"]["passed"],
-                    beta=lcp["beta"], warnings=det["warnings"]), lcp, det, priors
+                    beta=lcp["beta"], warnings=det["warnings"], dlnz_runs=det.get("dlnz_runs")), lcp, det, priors
     cad_win = cad[lcp["in_window"]]
     out.update(beta=lcp["beta"], sigma_ppm=1e6 * lcp["sigma"], noise=lcp["noise"],
                moon_reach_d=lcp["moon_reach"], fit_halfwidth_d=lcp["settings"]["fit_halfwidth"],
@@ -277,7 +335,7 @@ def analyse_planet(p, g, lcd, keep, others_note, prep_kw=None, seed=1, pandora_o
         return out, None, None, None
 
     # Per-transit fits
-    half_pt = min(0.5 * g["T14"] + max(g["T14"], 0.2), lcp["settings"]["fit_halfwidth"])
+    half_pt = min(0.5 * g["T14"] + max(g["T14"], tr.MIN_BASELINE_D), lcp["settings"]["fit_halfwidth"])
     rows = tr.fit_all_transits(tw, fw, ew, cad_win, g, epochs_tr, half_pt)
     good = [r for r in rows if r.get("good")]
     st = ttv.stats(good)
@@ -294,17 +352,18 @@ def analyse_planet(p, g, lcd, keep, others_note, prep_kw=None, seed=1, pandora_o
             pred = {r["epoch"]: r["Tc_pred"] for r in rows}
         centres = np.array([r["Tc"] if r.get("good") else pred[r["epoch"]] for r in rows])
         ta, fa = lcp["time_all"], lcp["flat"]
-        in_tr = np.abs(tr.phase(ta, g["T0"], g["P"])) < 0.5 * g["T14"] + 2 * cad_d
+        cadence_days = cad / 86400
+        in_tr = np.abs(tr.phase(ta, g["T0"], g["P"])) < 0.5 * g["T14"] + 2 * cadence_days
         sig = sector_sigma(sector, fa, in_tr)
         w = np.where(np.isfinite(sig) & (sig > 0), 1 / sig**2, 0)
-        o = ose.run(ta, fa, w, centres, g["P"], g["T14"], tau_min, tau_max, cad_d)
+        o = ose.run(ta, fa, w, centres, g["P"], g["T14"], tau_min, tau_max, cadence_days)
         if o is not None:
             out.update({k: v for k, v in o.items() if k not in ("profile", "ctrl")})
     else:
         out["ose_skipped"] = "moon zone narrower than the cadence"
 
     # Pandora first look: planet+moon vs planet-only
-    like = planet_likelihood(lcp, cad, sector, g["P"])
+    like = planet_likelihood(lcp, cad, sector, g["P"], depth_tau=depth_tau)
     try:
         det = pandora.detect(like, priors, recall=0.95, threads=1, seed=seed)
     except (IndexError, RuntimeError, ValueError) as e:
@@ -320,6 +379,17 @@ def analyse_planet(p, g, lcd, keep, others_note, prep_kw=None, seed=1, pandora_o
                det_cpu_s=det["cpu"])
     for kname, v in det["moon"].items():
         out[f"moon_{kname.replace('/', '_over_')}_med"] = v[0]
+    if GAUNTLET == "v2" and det["best"].get("moon") and det["best"].get("planet"):
+        # v2: measured vs expected Delta chi^2 per transit and per season / sector, and the static-bump fit, at the
+        # two best fits (gauntlet2.py; used in place of Pandora's epoch jackknife by rank.select)
+        from . import gauntlet2
+        try:
+            out.update(gauntlet2.consistency(like, det["best"]["moon"], det["best"]["planet"],
+                                             gauntlet2.group_of(sector[lcp["in_window"]])))
+            out.update(gauntlet2.static_bump(like, det["best"]["planet"], det["best"]["moon"],
+                                             float(lcp["settings"]["fit_halfwidth"]), float(g["T14"])))
+        except (IndexError, ValueError) as e:
+            out["cons_error"] = f"{type(e).__name__}: {e}"
     extra = dict(lcp_settings=lcp["settings"], prep_warnings=lcp["warnings"], det_warnings=det["warnings"],
                  det_best=det["best"], jackknife=jk, others=others_note)
     return out, rows, o, extra
@@ -342,7 +412,10 @@ def star_setup(tic, inject=None):
             lcd.sap = lcd.sap * fac
     durs = {p.pid: catalog_duration(p) for p in pl.itertuples()}
     flat0, sig0, ok0, fits = first_pass(lcd, pl, durs)
-    lcd2, dil = dilution.correct(lcd, flat0, sig0, ok0, fits, pl)
+    if MISSION == "jwst":  # one transit shape across instrument modes, in place of the products' depth correction
+        lcd2, dil = _jwst.mode_correct(lcd, flat0, sig0, ok0, fits, pl)
+    else:
+        lcd2, dil = dilution.correct(lcd, flat0, sig0, ok0, fits, pl)
     if dil["dil_applied"]:
         lcd = lcd2
         flat0, sig0, ok0, fits = first_pass(lcd, pl, durs)
@@ -354,6 +427,8 @@ def first_pass_trend(lcd, pl, durs, clip_run_max_s=None):
     5 sigma above the trend, except runs of them lasting longer than clip_run_max_s (see config.CLIP_RUN_MAX_S)."""
     from wotan import flatten
 
+    if MISSION == "jwst":
+        return _jwst.first_pass_trend(lcd, pl, durs, clip_run_max_s)
     t = lcd.time
     mask = np.zeros(len(t), bool)
     for p in pl.itertuples():
@@ -371,9 +446,23 @@ def first_pass_trend(lcd, pl, durs, clip_run_max_s=None):
 
 
 def first_pass(lcd, pl, durs):
+    flat0, sig0, ok0 = first_pass_trend(lcd, pl, durs, CLIP_RUN_MAX_S)
+    fits = fit_planets(lcd, pl, durs, flat0, sig0, ok0)
+    if MISSION == "jwst":
+        # JWST visits are a few transit durations long, and transits can arrive tens of minutes off the linear
+        # ephemeris (TTVs, catalog drift): mask every transit where it was measured, detrend and fit again
+        mask, tc_meas = _jwst.measured_mask(lcd, pl, durs, flat0, sig0, ok0, fits)
+        flat0, sig0, ok0 = _jwst.first_pass_trend(lcd, pl, durs, CLIP_RUN_MAX_S, mask=mask)
+        fits = fit_planets(lcd, pl, durs, flat0, sig0, ok0)
+        for pid, (g, _) in fits.items():
+            if g is not None:
+                g["tc_meas"] = tc_meas.get(pid, [])
+    return flat0, sig0, ok0, fits
+
+
+def fit_planets(lcd, pl, durs, flat0, sig0, ok0):
     t = lcd.time
     span = t.max() - t.min()
-    flat0, sig0, ok0 = first_pass_trend(lcd, pl, durs, CLIP_RUN_MAX_S)
     # Transit windows of planets whose catalog ephemeris is precise: kept out of the siblings'
     # ephemeris searches so that a poorly known planet cannot lock onto a sibling's transits.
     precise = {}
@@ -393,7 +482,7 @@ def first_pass(lcd, pl, durs):
         except Exception as e:  # noqa: BLE001 - record and continue with the other planets
             fits[p.pid] = (None, f"error: {type(e).__name__}: {e}")
     mark_duplicates(pl, fits)
-    return flat0, sig0, ok0, fits
+    return fits
 
 
 def mark_duplicates(pl, fits):
@@ -429,6 +518,8 @@ def planet_keep(pid, st):
             continue  # same signal as a planet we keep; masking it would remove that planet's transits
         if gq is not None and wq == "ok":
             keep &= np.abs(tr.phase(t, gq["T0"], gq["P"])) > 0.75 * gq["T14"] + 0.02
+            for tc in gq.get("tc_meas", []):  # JWST: also where each transit was measured (TTVs)
+                keep &= np.abs(t - tc) > 0.75 * gq["T14"] + 0.01
             note.append(f"{q.pid}:fit")
         else:
             sp = min(q.sigma_t_pred_hr / 24, 1.0) if np.isfinite(q.sigma_t_pred_hr) else 0.1
@@ -548,14 +639,27 @@ def complete_tics():
     return sorted(done[done].index.astype(int))
 
 
-def run_all(workers=14, tics=None, out_name="search_results.csv"):
+def run_all(workers=14, tics=None, out_name="search_results.csv", resume=False):
     _init()
     OUT.mkdir(parents=True, exist_ok=True)
     tics = complete_tics() if tics is None else tics
+    path = RESULTS / out_name
+    rows = []
+    if resume and path.exists():
+        old = pd.read_csv(path, low_memory=False)
+        expected = _G["planets"].groupby("tic").pid.agg(set)
+        done = {tic for tic, group in old.groupby("tic")
+                if tic in expected and set(group.pid) == expected[tic] and group.pid.is_unique
+                and not group.status.str.startswith("error").any()}
+        rows = old[old.tic.isin(done)].to_dict("records")
+        tics = [tic for tic in tics if tic not in done]
+        print(f"Resuming from {len(done)} complete stars", flush=True)
+    if len(tics) == 0:
+        return pd.DataFrame(rows)
     t0 = time.time()
     warmup()
     print(f"warm-up {time.time() - t0:.0f}s; {len(tics)} stars", flush=True)
-    rows, done = [], 0
+    done = 0
     with ProcessPoolExecutor(workers, initializer=_init) as ex:
         futs = [ex.submit(analyse_star_safe, int(tic)) for tic in tics]
         for fut in as_completed(futs):
@@ -563,9 +667,10 @@ def run_all(workers=14, tics=None, out_name="search_results.csv"):
             done += 1
             if done % 100 == 0 or done == len(tics):
                 print(f"{done}/{len(tics)} stars  {(time.time() - t0) / 60:.1f} min", flush=True)
-                pd.DataFrame(rows).to_csv(RESULTS / out_name, index=False)
+                tmp = path.with_suffix(".tmp")
+                pd.DataFrame(rows).to_csv(tmp, index=False)
+                tmp.replace(path)
     df = pd.DataFrame(rows)
-    df.to_csv(RESULTS / out_name, index=False)
     print(df.status.str.split(":").str[0].value_counts().to_string())
     return df
 

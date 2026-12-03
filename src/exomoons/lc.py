@@ -64,6 +64,15 @@ def _col(d, name):
 
 
 def _read_one(path, product, sector):
+    if product.startswith("COROT"):  # CoRoT N2 light curves (no per-point errors, 32-s cadences binned to 512 s)
+        from .corot import read_n2
+        return read_n2(path, sector)
+    if product.startswith("JWST"):  # JWST stage-3 white-light curves (JWST run, jwst.py)
+        from .jwst import read_whtlt
+        return read_whtlt(path, sector, product)
+    if product in ("K2SFF", "EVEREST"):  # K2 high-level light curves (multi-instrument study, multi.py)
+        from .multi import read_k2
+        return read_k2(path, product, sector)
     with fits.open(path, memmap=False) as h:
         d, hdr = h[1].data, h[1].header
         t = np.asarray(d["TIME"], float)
@@ -106,7 +115,9 @@ def _read_one(path, product, sector):
 
 
 def file_ok(path):
-    """A complete FITS file (size is a multiple of the 2880-byte FITS block)."""
+    """A complete FITS file (size is a multiple of the 2880-byte FITS block); a non-empty text table (JWST .ecsv)."""
+    if path.suffix == ".ecsv":
+        return path.exists() and path.stat().st_size > 100
     return path.exists() and path.stat().st_size > 0 and path.stat().st_size % 2880 == 0
 
 

@@ -42,8 +42,9 @@ def fig_sample(df, cand):
     ax.set_yscale("log")
     ax.set_xlabel("Orbital period [days]")
     ax.set_ylabel("Planet radius [Earth radii]")
-    ax.set_title(f"Planets with TESS data in sectors {SECTORS[0]}-{SECTORS[-1]}" if MISSION == "tess" else
-                 f"Kepler planets and candidates, quarters {SECTORS[0]}-{SECTORS[-1]}")
+    ax.set_title({"tess": f"Planets with TESS data in sectors {SECTORS[0]}-{SECTORS[-1]}",
+                  "corot": "CoRoT planets and candidates with long-run data (LRa01-06, LRc01-08)"}.get(
+                     MISSION, f"Kepler planets and candidates, quarters {SECTORS[0]}-{SECTORS[-1]}"))
     ax.legend(loc="lower right", fontsize=8.5)
     fig.savefig(FIG / "sample.png")
     plt.close(fig)
@@ -92,8 +93,14 @@ def recovery_table(inj, cal):
     n = inj.n_good
     p_ttv = chi2.sf(inj.chi2_ttv / cal["c_ttv"], n - 2)
     p_tdv = chi2.sf(inj.chi2_tdv / cal["c_tdv"], n - 1)
-    p_ttv_jk = chi2.sf(chi2.isf(inj.p_ttv_jk, n - 3) / cal["c_ttv"], n - 3)
-    p_tdv_jk = chi2.sf(chi2.isf(inj.p_tdv_jk, n - 2) / cal["c_tdv"], n - 2)
+    def jackknife_pvalue(channel, dof):
+        x = pd.Series(chi2.isf(inj[f"p_{channel}_jk"], dof), index=inj.index)
+        if f"chi2_{channel}_jk" in inj:
+            x = inj[f"chi2_{channel}_jk"].combine_first(x)
+        return chi2.sf(x / cal[f"c_{channel}"], dof)
+
+    p_ttv_jk = jackknife_pvalue("ttv", n - 3)
+    p_tdv_jk = jackknife_pvalue("tdv", n - 2)
     sig = pd.DataFrame({
         "pandora": inj.det_candidate.fillna(False).astype(bool),
         "ttv": (n >= 4) & (p_ttv < 1e-3) & (p_ttv_jk < 1e-2),
@@ -181,7 +188,8 @@ def fig_end_to_end(sc):
         ax.set_xlim(0.5, sc.r_moon_re.max() + 2.6)
     axs[0].set_ylabel("Share of injected moons")
     axs[0].legend(loc="upper left", fontsize=8)
-    fig.suptitle(f"Kepler end-to-end completeness: {len(sc)} moons injected into {sc.pid.nunique()} real light curves",
+    name = {"tess": "TESS", "corot": "CoRoT"}.get(MISSION, "Kepler")
+    fig.suptitle(f"{name} end-to-end completeness: {len(sc)} moons injected into {sc.pid.nunique()} real light curves",
                  x=0.01, ha="left", fontsize=10.5, fontweight="bold", color=INK)
     fig.tight_layout()
     fig.savefig(FIG / "end_to_end_completeness.png")
@@ -195,7 +203,8 @@ def fig_funnel(stages, title, fname):
     y = np.arange(len(stages))[::-1]
     ax.barh(y, counts, color=[BLUE] * (len(stages) - 1) + [ORANGE], height=0.62)
     for yi, c in zip(y, counts):
-        ax.annotate(f"{c}", (c, yi), xytext=(4, 0), textcoords="offset points", va="center", fontsize=8.5, color=INK)
+        ax.annotate(f"{c}", (max(0.82, c), yi), xytext=(4, 0), textcoords="offset points", va="center",
+                    fontsize=8.5, color=INK)
     ax.set_yticks(y, labels, fontsize=8.5)
     ax.set_xscale("log")
     ax.set_xlim(0.8, max(counts) * 2.2)

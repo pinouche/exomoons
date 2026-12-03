@@ -7,7 +7,9 @@ sensitivity was measured end to end. Every change since the first run is listed 
 ## Result
 
 **No credible exomoon.** 2,781 Kepler planets and candidates were searched. 529 triggered at least one of the
-four tests; 13 pass every rejecting test, and 2 of those also show moon evidence beside the planet's transit.
+four tests; 13 pass every rejecting test, and 2 of those also show moon evidence beside the planet's transit. A
+test added after the review, Pandora with a free transit depth per quarter, removes 2 more (KOI-1255.01,
+KOI-6464.03): 11 are left, the same 2 among them with evidence beside the transit.
 Looked at one by one, none of the 13 is a moon: each is explained by noise of its own star (its planet-only
 fakes reach it), by transit-to-transit changes that no moon makes (a steady depth drift, a few much deeper
 transits, large timing variations), by stellar pulsations, or is too weak and lies inside the planet's transit
@@ -25,6 +27,7 @@ only. Kepler-318 c, the first run's closest call, came from a data-cleaning bug 
 | Cancel-rule fix | the rule that stops a signal's remaining reruns once one rejects it still rejected every prior edge; signals with only a planet+moon edge lost all later reruns and then passed untested | 5 of 18 survivors gone; end-to-end injections rerun |
 | 13 more Kipping et al. (2022) targets | 9 non-KOIs and 2 KOIs dispositioned FALSE POSITIVE, plus 2 second planets of KOI stars, from transit events in the light curves | 69 of their 70 cool giants searched (KIC 10403228.02 shows one clear event only); none passes |
 | Planet-only fakes get their own first pass | the fakes reused the cadence rejection made around the real transits, so they never got the holes | the first run's "beats all 100 fakes" for Kepler-318 c was unfair |
+| Free transit depth per quarter (`depth` rerun, added after the review) | contamination and its correction change from quarter to quarter (the aperture moves with the season); Pandora can fit depth steps with a moon locked to the planet. A depth factor per quarter now enters both models and is integrated out (`src/exomoons/depthfit.py`), with a prior measured on 302 random planets (`scripts/depth_scatter.py`) | 2 of the 12 Pandora survivors removed; 1 of the 28 injected moons that pass every other test lost |
 
 The rule changes, all decided on end-to-end injections and planet-only fakes (the user asked whether some tests
 were too strict):
@@ -47,6 +50,11 @@ were too strict):
 Recorded but not used to reject (they were added after looking at the survivors): the transit depth by Kepler
 season (contamination repeats every 4 quarters) and a steady depth trend.
 
+The free-depth test was also added after the review (first for TESS, where depth steps between sectors explained
+most survivors; at the user's request). Its prior was measured on ordinary planets and its cost on the end-to-end
+injected moons before its verdicts were used; it is the last rejecting rerun. See "A free transit depth per
+quarter" and `results_all2/SUMMARY.md`.
+
 ## What was searched
 
 | Step | Planets |
@@ -57,7 +65,8 @@ season (contamination repeats every 4 quarters) and a steady depth trend.
 | Timing and duration tests | 1,168 |
 | Stacking test | 1,117 |
 | Signal in at least one test | 529 (Pandora 466, TTV 113, TDV 61, stacking 17) |
-| Pass every rejecting test | 13 |
+| Pass every rejecting test of the final screening | 13 |
+| ... and the free-depth test (added after the review) | 11 |
 | ... and show moon evidence beside the planet's transit | 2 |
 | **Credible after false alarms and review** | **0** |
 
@@ -77,6 +86,7 @@ Each signal is counted at the first stage that rejects it (`figures/screening_fu
 | Refits without the strongest transits | 48 |
 | Detrending windows, cosine filter, SAP flux, seeds | 29 |
 | Simultaneous GP noise model | 13 |
+| Free transit depth per quarter (added after the review) | 11 |
 | Moon also seen beside the planet's transit | 2 |
 
 ## Sensitivity: end to end
@@ -88,10 +98,13 @@ each run through the whole search, signal selection and screening (`e2e_injectio
 | Moon radius (Earth radii) | 1 | 2 | 3 | 4 | 6 |
 |---|---|---|---|---|---|
 | Signal in any test | 31 % | 33 % | 60 % | 51 % | 62 % |
-| Passes the screening | 1 % | 6 % | 18 % | 24 % | 38 % |
+| Passes the screening | 1 % | 6 % | 16 % | 24 % | 38 % |
 | ... and seen beside the planet | 0 % | 0 % | 9 % | 14 % | 29 % |
 
-Overall 12 % of injected moons pass (6 % with evidence beside the planet). Rules that reject injected moons alone:
+Overall 11 % of injected moons pass (29 of 257; 6 % with evidence beside the planet). The free-depth test, run on
+all 101 injected moons with a Pandora signal (`depth_rerun_e2e.csv`), loses 1 of the 30 that passed before it (a
+3-Earth-radius moon of KOI-1455.01, ln B 28 -> 0.9) and none of the 15 seen beside the planet; injected moons keep a
+median 0.92 of their ln B with it (16-84 %: 0.62-1.15). Rules that reject injected moons alone:
 the aligned test 12, the two-transit drop 7, the planet-only prior edge 6 (all on one target, KOI-7879.01, whose
 transit gives a/R* = 237 against 34 from its catalog star: its planet-only fit cannot reach the data's shape), the
 moon at its size limit 5, "rests on one transit" 3. Moons around known TTV planets cannot pass (26 injections).
@@ -125,6 +138,41 @@ The planet-only fakes are constant-depth, on-schedule copies of the transit: the
 transit-to-transit changes. Where the real signal beats every fake, the review figures
 (`figures/review_<pid>.png`: each transit with the planet-only and planet+moon fits) show which change it is.
 KOI-868.01 is a moon candidate from the literature; KOI-1772.01 is one of Kipping et al. (2022)'s 70 targets.
+
+## A free transit depth per quarter (added after the review)
+
+The `depth` rerun lets the transit depth of every quarter differ in both of Pandora's models (a factor per quarter
+on the transit, integrated out in closed form; `results_all2/SUMMARY.md` has the method). **Prior**
+(`depth_scatter_groups.csv`): the depth of every quarter of 302 random planets with transit SNR > 30 (4,199
+quarters): a core of 0.8 % added in quadrature to 0.41 (1 - c) / c (c = CROWDSAP), plus 5.6 % of quarters in a tail
+26 % wide; ln L 374 higher than one Gaussian, which the measured depths rule out. The tail is loosely set, so the
+verdicts were rechecked with every prior the depths allow: the ends of the 95 % ranges of the tail's width
+(0.22-0.31) and weight (4.2-7.1 %), the others refitted (`depth_prior_range.json`), and the fit to quarters with two
+or more transits (2.1 % at 29 %).
+KOI-1772.01's steady depth rise is in the prior's sample (8 of its quarters are tail outliers).
+
+| Signal | ln B | free depth | tail at its 95 % ends | >= 2 transits prior | depth factors of the planet-only fit |
+|---|---|---|---|---|---|
+| KOI-1772.01 | 2197 | 495 | | 470 | quarters 9-17 rising from 1.07 to 1.58: part of the depth drift |
+| KOI-868.01 | 1812 | 1721 | | 1785 | quarters 10, 12: 1.06, 0.95 |
+| KOI-2691.01 | 91 | 91.0 | | 92.7 | within 3 % |
+| KOI-1103.01 | 49 | 50.5 | | 45.7 | quarters 12, 15, 16: 1.82, 0.53, 1.27 |
+| KOI-1255.01 | 48 | **-2.2** | **-2.7 to -1.5** | **-2.9** | 0.97-1.43; 73 % of the light from other stars, so its prior is about 100 % wide |
+| KOI-6464.03 | 41 | **13.7** (jackknife fails) | **9.6 to 17.0** (jackknife fails) | **13.8** | quarters 10 and 15 at 0.12 and 0.20: two of its three transits all but removed |
+| KOI-280.01 | 22 | 4.2 | | 4.8 | quarters 4, 8, 12: 0.56-0.67 |
+| KOI-802.01 | 15 | 18.9 | | 15.0 | within 3 % |
+| KOI-2768.02 | 15 | 5.4 | | 15.4 | quarters 11, 13: 0.72, 0.55 |
+| KOI-2613.01 | 7.8 | 12.4 | | 15.0 | quarter 12: 0.81 |
+| KOI-3072.01 | 7.4 | 20.5 | | 12.2 | quarters 2, 10: 0.76, 0.83 |
+| KOI-2696.01 | 5.6 | 4.2 | | 4.8 | quarters 2, 6: 0.75, 0.85 |
+
+Bold: no longer a candidate. Tail at its 95 % ends: ln B over the four priors with the tail's width or weight at an
+end of its range, run for the two signals the test removes. Both removals hold under every prior the measured depths
+allow (only a single Gaussian, which they rule out, would keep KOI-6464.03: ln B 59.5,
+`depth_rerun_survivors_gauss.csv`). Neither fits a locked moon: in Kepler the test removes the most crowded star and
+a three-transit planet whose fit rested on a few points, while the locked survivors stay (KOI-280.01 only just, at
+4.2). With one transit per quarter the test leaves each transit its own depth, which is why it costs long-period
+planets most; the injections include them (periods up to 2,000 d).
 
 ## Moons locked to the planet (diagnostic)
 
@@ -170,6 +218,8 @@ old threshold 3.0 (KOI-868.01, KOI-1103.01, KOI-2768.02), by a prior edge (KOI-6
 - **Moons around known TTV planets** cannot pass, and two-transit planets can only reach the "cannot be tested"
   tier.
 - **The planet-only false-alarm test** ran on the 13 survivors only (20 fakes each, 120 for KOI-868.01).
+- **The free-depth test is post hoc** (added after the review): its prior comes from ordinary planets and its cost
+  from the injections (1 of 30 passing moons); its two removals hold under every prior the measured depths allow.
 
 ## Files
 
@@ -179,5 +229,8 @@ old threshold 3.0 (KOI-868.01, KOI-1103.01, KOI-2768.02), by a prior edge (KOI-6
 - `e2e_injections.csv`, `e2e_scored.csv`, `e2e_summary.csv`, `e2e_flag_counts.csv`, `e2e_aligned_drop1_calib.csv`.
 - `fpr_survivors_final.csv`, `fpr_koi868_more.csv`, `fpr_lock_check.csv`: planet-only fakes; `survivor_depth_diagnostics.csv`;
   `survivor_moon_orbits.csv` (best-fit moon orbit against the planet's size and Roche limit).
+- Free-depth test: `depth_scatter_groups.csv` and `depth_prior_range.json` (prior and its 95 % range),
+  `depth_rerun_survivors.csv` (and `_n2`, `_range_*`: the other allowed priors; `_gauss`: the rejected single
+  Gaussian), `depth_rerun_e2e.csv` (injected moons).
 - `*_before_<step>.csv`: each table before the step that changed it (clipfix, cancelbug, k22second).
 - `figures/`: sample, funnel, end-to-end completeness, and a candidate and review figure per survivor.

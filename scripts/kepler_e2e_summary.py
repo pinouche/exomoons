@@ -21,7 +21,7 @@ def reapply(d):
             surv.append(False), strong.append(False), flags.append(""), caut.append(""), unt.append(False)
             continue
         m = json.loads(r.record)
-        rej, cau = vet.split_flags(vet.flags(m, m), m)
+        rej, cau = vet.screen_flags(m)
         unt.append(bool(rej) and all(x.startswith(vet.UNTESTABLE) for x in rej))
         surv.append(not rej)
         strong.append((not rej) and vet._yes(m.get("cand_wing")))
@@ -33,17 +33,21 @@ def reapply(d):
 
 
 if __name__ == "__main__":
-    from exomoons.config import RESULTS
+    from exomoons.config import MISSION, RESULTS
+    from kepler_end_to_end import P_BINS, P_BINS_TESS, R_BINS
     d = pd.read_csv(RESULTS / "e2e_injections.csv")
     t = pd.read_csv(RESULTS / "e2e_targets.csv").set_index("pid")
-    d = d[d.stage != "error"].copy()
+    if d.stage.eq("error").any():
+        raise ValueError(f"{d.stage.eq('error').sum()} injection jobs failed; retry them before scoring")
     d = reapply(d)
     d["rp_re"] = d.pid.map(t.rp_re)
     d["P"] = d.pid.map(t.period_cat)
-    d["signal"] = ~d.stage.isin(["detection", "planet fit"])
+    channels = ["sig_pandora", "sig_ttv", "sig_tdv", "sig_ose"]
+    d["signal"] = d[channels].eq(True).any(axis=1)
     d["pandora"] = d.sig_pandora.fillna(False).astype(bool)
-    d["rp_bin"] = pd.cut(d.rp_re, [2, 3.5, 6, 11, 25], right=False)
-    d["P_bin"] = pd.cut(d.P, [10, 25, 60, 150, 2000], right=False)
+    period_bins = P_BINS_TESS if MISSION == "tess" else P_BINS
+    d["rp_bin"] = pd.cut(d.rp_re, [lo for lo, _ in R_BINS] + [R_BINS[-1][1]], right=False)
+    d["P_bin"] = pd.cut(d.P, [lo for lo, _ in period_bins] + [period_bins[-1][1]], right=False)
     stages = ["signal", "pandora", "survives_now", "strong_now", "untestable_now"]
     rows = []
     for key, grp in [("moon radius", "r_moon_re"), ("Hill fraction", "a_frac"), ("planet radius", "rp_bin"),

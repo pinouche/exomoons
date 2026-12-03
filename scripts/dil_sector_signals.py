@@ -13,6 +13,7 @@ Usage: EXOMOONS_RUN=all2 dil_sector_signals.py OUT.csv WORKERS [LNB_MIN=30]   (r
               of the injection comparison (scripts/dil_sector_compare.py)
 """
 import multiprocessing as mp
+import os
 import sys
 import time
 import warnings
@@ -26,7 +27,7 @@ LOCK_TOL = 0.05  # |P / P_moon - nearest whole number| below this: the moon is i
 
 
 def locked(P, per_moon):
-    if not (np.isfinite(P) and np.isfinite(per_moon) and per_moon > 0):
+    if pd.isna(P) or pd.isna(per_moon) or not (np.isfinite(P) and np.isfinite(per_moon) and per_moon > 0):
         return np.nan, None
     r = P / per_moon
     return float(r), bool(abs(r - np.round(r)) < LOCK_TOL)
@@ -73,7 +74,11 @@ def main(outp, workers, lnb_min):
     if lnb_min == "targets":
         s = r[r.pid.isin(pd.read_csv(RESULTS / "e2e_targets.csv").pid)].copy()
     else:
-        s = r[r.sig_pandora.eq(True) & (r.dlnz > float(lnb_min)) & r.moon_per_moon_med.notna()].copy()
+        selected = r.sig_pandora.eq(True) & (r.dlnz > float(lnb_min)) & r.moon_per_moon_med.notna()
+        reference = os.environ.get("DIL_REFERENCE_SIGNALS")
+        if reference:
+            selected |= r.pid.isin(pd.read_csv(reference, usecols=["pid"]).pid)
+        s = r[selected].copy()
     s["ratio0"], s["locked0"] = zip(*[locked(P, m) for P, m in zip(s.g_P, s.moon_per_moon_med)])
     done = set()
     old = pd.read_csv(outp) if outp.exists() else pd.DataFrame()
@@ -91,7 +96,9 @@ def main(outp, workers, lnb_min):
             o = fu.result()
             o.update({f"search_{k}": v for k, v in ctx.loc[o["pid"]].items()})
             rows.append(o)
-            pd.DataFrame(rows).to_csv(outp, index=False)
+            tmp = outp.with_suffix(".tmp")
+            pd.DataFrame(rows).to_csv(tmp, index=False)
+            tmp.replace(outp)
             print(f"{i}/{len(futs)}  {(time.time() - t0) / 60:.1f} min", flush=True)
     print("done", flush=True)
 

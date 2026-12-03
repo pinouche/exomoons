@@ -9,17 +9,20 @@ first run is listed under "What changed".
 ## Result
 
 **No credible exomoon.** 6,515 TESS planets and candidates were fully analysed; 2,729 have room for a moon and
-went through all four tests. 558 triggered at least one test; 16 pass every rejecting test, and none of them
-shows moon evidence beside the planet's transit. Looked at one by one, none of the 16 is a moon:
+went through all four tests. 558 triggered at least one test; 16 pass every rejecting test of the final
+screening, and none of them shows moon evidence beside the planet's transit. A test added after the review,
+Pandora with a free transit depth per sector ("A free transit depth per sector"), removes 5 of them: 11 are left,
+7 Pandora signals and 4 timing-only signals. Looked at one by one, none of the 16 is a moon:
 
-- **7 come from transits that are shallower in one sector or one data product than in the others**, all on
-  crowded stars or across data products (TOI-3410.01, TOI-5414.01, TOI-4943.01, TOI-4977.01, TOI-4260.01,
-  TOI-3586.01, TOI-162.01). A moon deepens transits at random; it does not make all transits of one sector
-  shallower. Their planet-only fakes give no such signal: they measure the star's noise, not these changes.
+- **8 come from transits whose depth or shape differs between sectors or data products**, on crowded stars or
+  across data products. TOI-3410.01, TOI-4977.01, TOI-3586.01, TOI-4260.01 and TOI-5816.01 lose their signal once
+  each sector's depth may differ; TOI-4943.01 keeps ln B 3.7 of 39 and TOI-5414.01 16 of 54. Planet-only fakes
+  given each sector's real depth make false moons as strong as TOI-4943.01, TOI-4977.01, TOI-3586.01 and
+  TOI-162.01, where constant-depth fakes made none. A moon deepens transits at random; it does not make all
+  transits of one sector shallower.
 - **TOI-4492 b is its star's noise**: all 20 of its planet-only fakes give a false moon, 15 of them stronger.
 - **TOI-131.01** is a grazing transit with a slow timing drift (ExoFOP: once retired as a blended eclipsing
   binary); **TOI-1985.01** is a double-lined spectroscopic binary (TFOP).
-- **TOI-5816.01** comes from two 30-min full-frame transits whose shape differs from the 2-min ones.
 - **HD 207897 b (TOI-1611.01)** is the least explained: weak once its transits are aligned (ln B 4.5), all of it
   inside the transit, and the full fit needs an impossibly dense moon.
 - **The 4 timing-only signals** rest on a few distorted transits or on one data product (Kepler-14 b,
@@ -40,12 +43,20 @@ almost exactly, so that the "moon" sits in the same place at every transit (see 
 | Cancel-rule fix | as in the Kepler run: reruns stopped after a planet+moon prior edge | |
 | Every rerun on every signal | the first run reran Pandora only on signals that passed the quick checks; signals set aside on data-quality grounds were retried later by hand (the "shortlist") | the screening order is now the same for every signal |
 | Planet-only fakes get their own first pass | as in the Kepler run | |
+| Free transit depth per sector (`depth` rerun, added after the review) | each sector and data product removes the light of neighbouring stars with its own aperture and contamination estimate; Pandora fitted the resulting depth steps with a moon locked to the planet. A depth factor per (sector, cadence) group now enters both models and is integrated out (`src/exomoons/depthfit.py`), with a prior measured on 303 random planets (`scripts/depth_scatter.py`) | 5 of the 12 Pandora survivors removed; none of the 10 injected moons that pass every other test lost |
 
 The rule changes are the Kepler run's (`results_kepler2/SUMMARY.md`): the aligned test judged separately from its
 refit without the strongest transit (ln B >= 2.8); only planet-only prior edges reject; channel-scoped timing and
 stacking flags; centroid shifts must follow the flux; a moon-aware depth-step test; crowding (CROWDSAP < 0.9)
 and a momentum dump at the strongest transit are cautions, not rejections. "Mostly full-frame-image data" stays
 rejecting for TESS (the Kepler injections say nothing about it); no signal is rejected by it alone.
+
+The free-depth test was added after the survivors had been reviewed, at the user's request, so it is post hoc:
+its prior was measured on ordinary planets, not on the signals, and its cost on the end-to-end injected moons was
+measured before its verdicts were used. It is the last rejecting rerun, so it acts only on what every other test
+lets through. Correcting the data instead (every sector rescaled to one depth before the fit, `EXOMOONS_DIL=sector`,
+`dil_sector_signals.csv`) was tried first: 39 of 45 strong locked signals stayed, and injected moons kept a median
+0.47 of their ln B.
 
 ## What was searched
 
@@ -57,7 +68,8 @@ rejecting for TESS (the Kepler injections say nothing about it); no signal is re
 | Timing and duration tests | 1,946 |
 | Stacking test | 2,626 |
 | Signal in at least one test | 558 (Pandora 297, TTV 190, TDV 207, stacking 57) |
-| Pass every rejecting test | 16 |
+| Pass every rejecting test of the final screening | 16 |
+| ... and the free-depth test (added after the review) | 11 |
 | ... and show moon evidence beside the planet's transit | 0 |
 | **Credible after false alarms and review** | **0** |
 
@@ -79,6 +91,7 @@ Each signal is counted at the first stage that rejects it (`figures/screening_fu
 | Refits without the strongest transits | 25 |
 | Detrending windows, cosine filter, SAP flux, seeds | 19 |
 | Simultaneous GP noise model | 16 |
+| Free transit depth per sector (added after the review) | 11 |
 | Moon also seen beside the planet's transit | 0 |
 
 ## Sensitivity: end to end
@@ -98,7 +111,10 @@ Overall 4.8 % of injected moons pass (11 of 229; Kepler: 12 %). TESS is limited 
 screening: most injected moons give no signal at all, but two thirds of the 6 R_earth moons that are found pass.
 Rules that reject injected moons alone: the aligned test 6, known timing-variation planets 5 (16 injections around
 TOI-199 b and Kepler-396 c cannot pass), "rests on one transit", too-large duration changes and a stacking-edge
-flag 1 each. "Mostly full-frame-image data", kept rejecting for TESS, rejected no injected moon.
+flag 1 each. "Mostly full-frame-image data", kept rejecting for TESS, rejected no injected moon. The free-depth
+test, run on all 36 injected moons with a Pandora signal (`depth_rerun_e2e.csv`), loses none of the 10 that pass
+every other test, so these numbers stand; injected moons keep a median 0.80 of their ln B with it (16-84 %:
+0.63-1.50).
 
 ## The 16 signals that pass every rejecting test
 
@@ -132,6 +148,65 @@ transit from sector to sector or between data products. Where the real signal be
 figures (`figures/review_<pid>.png`: the transits that add most to the moon evidence, with the planet-only and
 planet+moon fits) and the per-sector depths show which change it is. None of the 16 has a moon dip beside the
 transit. Depth diagnostics: `survivor_depth_diagnostics.csv` (none above the 5-sigma flags).
+
+## A free transit depth per sector (added after the review)
+
+Each sector, and each data product within it, removes the light of neighbouring stars with its own aperture and
+contamination estimate, so one planet's transit comes out deeper in some sectors than in others. Pandora fitted
+such steps with a moon whose period divides the planet's: it then sits in the same place at every transit of a
+sector. In the `depth` rerun a depth factor a_g per (sector, cadence) group multiplies the transit in both models,
+flux = 1 - a_g (1 - model), and is integrated out in closed form (it enters linearly, so the sampler gets no extra
+parameters). A depth step then no longer counts as a moon; a moon's own dips and timing shifts are not depth
+factors and stay. With the factors held fixed it reproduces Pandora's likelihood to 1e-15 and its detection
+exactly.
+
+**Prior** (`depth_scatter_groups.csv`, `scripts/depth_scatter.py`): the transit depth of every sector group of 303
+random planets with transit SNR > 30 (2,581 groups), measured on the light curve the moon tests see. A core of
+0.6 % added in quadrature to 0.073 (1 - c) / c (c = CROWDSAP; QLP, which has no CROWDSAP: 1.9 %), plus 4.1 % of
+groups in a tail 25 % wide. This mixture fits the measured depths far better than one Gaussian (ln L higher by
+226). A single Gaussian is ruled out by the measured depths: it predicts 0.3 % of groups beyond 3 sigma where 1.6 %
+are. The tail is loosely set, so the verdicts the test decides were rechecked with every prior the depths allow:
+the ends of the 95 % ranges of the tail's width (0.21-0.32) and weight (2.6-5.6 %), each with the other parameters
+refitted (`depth_prior_range.json`, `scripts/depth_prior_range.py`), and the mixture fitted to groups with two or
+more transits only (13 % of groups in a 6.8 % tail).
+
+**Cost** (`depth_rerun_e2e.csv`): of the 36 end-to-end injected moons with a Pandora signal, 32 keep it; none of
+the 10 that pass every other test is lost. **What it removes, on known false moons**
+(`fpr_depth_matched_depthtest.csv`): of the 74 false moons that the depth-matched fakes below make from sector depth
+steps alone, it removes 68 (92 %); the 6 left keep a weakened signal (e.g. ln B 68 -> 16, 96 -> 49).
+
+| Signal | ln B | free depth | >= 2 transits prior | tail at its 95 % ends | depth-matched fakes: false moons (as strong) | depth factors of the planet-only fit |
+|---|---|---|---|---|---|---|
+| TOI-3410.01 | 144 | **1.1** | **2.5** | **0.6 to 2.5** | 0 of 20 | full-frame sectors 33-35: 0.59-0.71 |
+| TOI-131.01 | 110 | 110 | 94 | | | within 3 % |
+| TOI-4492 b | 84 | 117 | 84 | | | within 2 % |
+| TOI-5414.01 | 54 | 16.3 | 63 | | 9 of 20 (0) | 2-min sectors 60, 71, 72: 0.06-0.41 (the transit is barely seen there) |
+| TOI-4943.01 | 39 | 3.7 | **0.6** | 1.1 to 3.3 (3 of 4 remove) | 20 of 20 (7) | sector 65: 0.73, sector 38: 0.86 |
+| TOI-1985.01 | 39 | 25.1 | 12.2 | | | sectors 63-64: 1.16-1.19 |
+| TOI-4977.01 | 32 | **0.0** | **0.6** | **-0.7 to 2.3** | 20 of 20 (14) | sector 64: 0.875 |
+| HD 207897 b | 25 | 28.3 | 26.6 | | | sectors 40, 52: 0.83-0.86 |
+| TOI-4260.01 | 25 | **1.9** | **3.1** | **1.1 to 1.7** | 1 of 20 (0) | full-frame sectors 8, 9, 36: 0.60-0.77 |
+| TOI-3586.01 | 25 | **0.0** | **-1.6** | **-0.2 to 0.1** | 16 of 20 (3) | sector 75: 1.08, sector 82: 0.96 |
+| TOI-162.01 | 16 | 16.0 | 15.3 | | 8 of 20 (3) | within 1.3 % |
+| TOI-5816.01 | 9.6 | **-0.3** | **-0.4** | **-1.9 to -1.1** | | 2-min sectors 55, 56, 75: 1.19-1.27 |
+
+Bold: no longer a candidate (ln B < 3 or the jackknife fails). Tail at its 95 % ends: the range of ln B over the
+four priors with the tail's width or weight at an end of its range, run for the signals the test removes or nearly
+removes. All 5 removals hold under every prior the measured depths allow. Only a single Gaussian, which they rule
+out, would keep TOI-3410.01 and TOI-4260.01 (ln B 3.2 and 5.8): their full-frame sectors must drop to 0.6-0.77 of
+the 2-min depth, which only a tail allows (`depth_rerun_survivors_gauss.csv`). TOI-4943.01 sits at the threshold:
+the adopted prior keeps it (3.7), 4 of the 5 other allowed priors do not (0.6-2.9); at this level the sampler's
+scatter is about 1. All 5 removed fit a moon locked to the planet (TOI-4977.01 at a half-integer ratio).
+
+**Depth-matched fakes** (`fpr_depth_matched.csv`; `scripts/planet_only_fpr.py` with `FPR_DEPTH_MATCH=1`): the same
+20 planet-only fakes per planet, but each given the real transit's depth in every sector, as measured by per-transit
+fits. They answer why the constant-depth fakes made no false moons on these crowded stars: with the real depths
+they do, as strong as the real signal for TOI-4943.01, TOI-4977.01, TOI-3586.01 and TOI-162.01. They do not
+reproduce TOI-3410.01, TOI-4260.01 and TOI-5414.01: there the full-frame transits differ from the 2-min ones in
+shape as well as depth, and the free depth absorbs only part of it. TOI-162.01 is the reverse case: fakes with its
+per-transit depths reach it, and the free depth removes 6 of those 8 false moons, but not the real signal (its planet-only fit keeps the three products
+within 1.3 % of one depth, while per-transit fits put the 30-min sector 8 % deeper); the difference between the
+two depth measures is not resolved.
 
 ## Moons locked to the planet
 
@@ -177,14 +252,18 @@ not used to reject; as a rule it would cost about 11 % of real moons.
 - **Rules revised after the first run:** tuned on the Kepler injections and fakes, but made after the first TESS
   run's results were known. They let 12 more signals through to the review; none is credible.
 - **Crowded stars:** 7 of the 16 survivors have at least a quarter of their aperture's light from other stars.
-  Crowding is a caution now (it rejected 17 of 29 Kepler injected moons), so the review carries the weight: a moon
-  around a crowded star cannot be told apart from a contamination change with one or two transits per sector.
-- **The planet-only fakes** ran on the 12 Pandora survivors only (20 each). They cannot reproduce changes between
-  sectors or data products.
+  Crowding is a caution now (it rejected 17 of 29 Kepler injected moons). The free-depth test now allows for
+  contamination changes between sectors, at the cost measured on the injections; with one or two transits per
+  sector a moon's depth change and a contamination change remain hard to tell apart.
+- **The planet-only fakes** ran on the 12 Pandora survivors only (20 each). The constant-depth fakes cannot
+  reproduce changes between sectors or data products; the depth-matched fakes (7 crowded survivors) can.
+- **The free-depth test is post hoc:** added after the review; its prior comes from ordinary planets and its cost
+  from the injections. Its 5 removals hold under every prior the measured depths allow; TOI-4943.01 is kept by the
+  adopted prior only narrowly.
 - **Sensitivity:** the end-to-end injections cover 32 planets; per cell of moon size the numbers are 33-62
   injections, so the percentages are uncertain by several points.
 - **Mixed data products:** depths are rescaled to the 2-min SPOC depth only when the products disagree by more than
-  3 sigma and 5 %; smaller mismatches (TOI-4260.01) stay.
+  3 sigma and 5 %; smaller mismatches (TOI-4260.01) stay in the data, and the free-depth test allows for them.
 
 ## Files
 
@@ -194,5 +273,10 @@ not used to reject; as a rule it would cost about 11 % of real moons.
 - `fpr_survivors_final.csv`: planet-only fakes; `fpr_lock_check.csv`: more fakes, with the fitted moon period;
   `survivor_depth_diagnostics.csv`; `survivor_moon_orbits.csv` (best-fit moon orbit against the planet's size).
 - `e2e_targets.csv`, `e2e_injections.csv`: end-to-end injections.
+- Free-depth test: `depth_scatter_groups.csv` and `depth_prior_range.json` (prior and its 95 % range),
+  `depth_rerun_survivors.csv` (and `_n2`, `_range_*`: the other allowed priors; `_gauss`: the rejected single
+  Gaussian), `depth_rerun_e2e.csv` (injected moons); `fpr_depth_matched.csv`, `fpr_depth_matched_depthtest.csv`
+  (depth-matched fakes, and the free-depth test on their false moons); `dil_sector_signals.csv`,
+  `dil_sector_e2e_controls.csv`, `e2e_injections_dilsector.csv` (sector-mode correction, tried first).
 - `*_before_<step>.csv`: each table before the step that changed it (final, clipfix).
 - `figures/`: sample, funnel, and a candidate and review figure per survivor.

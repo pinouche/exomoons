@@ -67,7 +67,8 @@ def _job(args):
         row = rows[0] if rows else dict(status="no_row")
     except Exception as e:  # noqa: BLE001
         row = dict(status=f"error: {type(e).__name__}: {e}")
-    keep = ["status", "n_good", "chi2_ttv", "chi2_tdv", "p_ttv", "p_tdv", "p_ttv_jk", "p_tdv_jk", "oc_rms_min",
+    keep = ["status", "n_good", "chi2_ttv", "chi2_tdv", "chi2_ttv_jk", "chi2_tdv_jk",
+            "p_ttv", "p_tdv", "p_ttv_jk", "p_tdv_jk", "oc_rms_min",
             "ose_snr", "ose_fap", "ose_z", "ose_n_ctrl", "ose_amp_ppm", "dlnz", "det_candidate", "jk_passed",
             "det_interesting", "beta"]
     return dict(pid=pid, tic=tic, seed=seed, wall_s=time.time() - t0, **info,

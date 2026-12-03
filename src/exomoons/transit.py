@@ -263,6 +263,9 @@ def coverage(t, Tc, T14, half, cad_d):
 
 
 MIN_PTS_TRANSIT = 8
+# baseline of the per-transit windows on each side of the transit: max(T14, MIN_BASELINE_D) [d]; the JWST run sets 1 h
+# (jwst.install: its visits are shorter than 0.2 d beside the transit)
+MIN_BASELINE_D = 0.2
 
 
 def fit_all_transits(t, f, e, cad, g, epochs, half):

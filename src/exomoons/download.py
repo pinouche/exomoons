@@ -60,21 +60,36 @@ def spoc_table(tics):
     return pd.DataFrame(rows, columns=["tic", "sector", "product", "filename", "url"])
 
 
-def hlsp_table(tics, have_2min):
+def hlsp_table(tics, have_2min, sectors=SECTORS):
     frames, tl = [], [str(t) for t in sorted(tics)]
     for i in range(0, len(tl), 300):
         obs = Observations.query_criteria(obs_collection="HLSP", provenance_name=["TESS-SPOC", "QLP"],
-                                          target_name=tl[i:i + 300], sequence_number=SECTORS)
+                                          target_name=tl[i:i + 300], sequence_number=sectors)
         if len(obs):
-            frames.append(obs.to_pandas()[["target_name", "provenance_name", "sequence_number", "dataURL"]])
-    df = pd.concat(frames, ignore_index=True)
-    df = df[df.dataURL.str.endswith(".fits")]
-    df["tic"] = df.target_name.astype(int)
-    df["sector"] = df.sequence_number.astype(int)
+            frames.append(obs.to_pandas()[["target_name", "provenance_name", "sequence_number", "dataURL", "obsid"]])
+    columns = ["tic", "sector", "product", "filename", "url"]
+    if not frames:
+        return pd.DataFrame(columns=columns)
+    obs = pd.concat(frames, ignore_index=True).rename(columns={"target_name": "tic", "sequence_number": "sector"})
+    obs[["tic", "sector"]] = obs[["tic", "sector"]].astype(int)
+    obs = obs[~obs.set_index(["tic", "sector"]).index.isin(have_2min)]
+    # MAST can report a target-pixel file or multi-sector validation time series as an observation's
+    # representative product. Neither is a sector light curve. A pixel observation can have a separate LC.
+    df = obs[obs.dataURL.str.endswith(("_lc.fits", "_llc.fits"), na=False)].copy()
+    have_spoc = df.loc[df.provenance_name.eq("TESS-SPOC")].set_index(["tic", "sector"]).index
+    pixels = obs[obs.provenance_name.eq("TESS-SPOC") & obs.dataURL.str.endswith("_tp.fits", na=False)
+                 & ~obs.set_index(["tic", "sector"]).index.isin(have_spoc)]
+    extra = []
+    for r in pixels.itertuples():
+        name = r.dataURL.rsplit("/", 1)[-1].removesuffix("_tp.fits") + "_lc.fits"
+        products = Observations.get_product_list(str(r.obsid)).to_pandas()
+        for uri in products.loc[products.productFilename.eq(name), "dataURI"].drop_duplicates():
+            extra.append(dict(tic=r.tic, sector=r.sector, provenance_name="TESS-SPOC", dataURL=uri))
+    if extra:
+        df = pd.concat([df, pd.DataFrame(extra)], ignore_index=True)
     # Prefer TESS-SPOC over QLP when both exist; skip pairs that already have 2-min data.
     df["rank"] = (df.provenance_name != "TESS-SPOC").astype(int)
-    df = df.sort_values("rank").drop_duplicates(["tic", "sector"])
-    df = df[~df.set_index(["tic", "sector"]).index.isin(have_2min)]
+    df = df.sort_values(["rank", "dataURL"], kind="stable").drop_duplicates(["tic", "sector"])
     return pd.DataFrame({
         "tic": df.tic, "sector": df.sector, "product": df.provenance_name,
         "filename": df.dataURL.str.rsplit("/", n=1).str[-1],
@@ -99,7 +114,7 @@ def download_one(row, retries=4, root=RAW):
                 with open(tmp, "wb") as f:
                     for chunk in r.iter_content(1 << 20):
                         f.write(chunk)
-            if tmp.stat().st_size % 2880 != 0:
+            if not _valid_fits(tmp):
                 raise IOError("truncated FITS")
             tmp.rename(dest)
             return "ok", dest.stat().st_size

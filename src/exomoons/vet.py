@@ -21,7 +21,7 @@ import pandas as pd
 
 from . import search
 from . import transit as tr
-from .config import MISSION, RESULTS
+from .config import GAUNTLET, MISSION, RESULTS
 
 VET = RESULTS / "vetting"
 
@@ -106,6 +106,16 @@ VARIANTS = {"w3": dict(prep_kw=dict(window=3.0)), "w6": dict(prep_kw=dict(window
             "cosine": dict(prep_kw=dict(method="cosine")), "sap": dict(),
             # refit with wider planet priors, run only when the search's fit piled up at a planet prior edge
             "wide": dict(wide_priors=True)}
+if MISSION == "jwst":
+    # JWST: the detrending variants are other models of the visits' systematics (jwst.prepare_lightcurve): a quadratic
+    # in time, a line plus an exponential ramp from each exposure's start, Pandora's biweight (3 T14) within each
+    # segment, and the default line fitted with the transit masked over 2 T14 instead of 1.2 T14. Window lengths
+    # (w3, w6), the cosine filter and the SAP flux do not apply to a visit of a few transit durations.
+    for _k in ("w3", "w6", "cosine", "sap"):
+        VARIANTS.pop(_k)
+    VARIANTS.update({"poly2": dict(prep_kw=dict(sysmodel="quadratic")), "ramp": dict(prep_kw=dict(sysmodel="ramp")),
+                     "biweight": dict(prep_kw=dict(sysmodel="biweight", window=3.0)),
+                     "mask2": dict(prep_kw=dict(mask=2.0))})
 PLANET_EDGE = "widen it"            # Pandora's warning text for a planet prior edge (a/R*, r_p, P, t0 offset)
 # Rejections that only say the signal cannot be tested (fewer than two transits left once the strongest is
 # removed): they keep the signal out of the survivors but put it in a separate "cannot be tested" tier
@@ -127,7 +137,23 @@ MOON_LIMIT = "size / mass limit"    # ... and for a moon at its largest radius o
 # until injected moons show how many real moons keep their evidence outside the transit (part_rejects: False).
 # "gp" (Kepler run, after a review of Pandora's source): the test with a simultaneous GP noise model on the light
 # curve that was not detrended first (see _gp_detect); rejects only an explicit non-detection.
-PANDORA_PARTS = ["wide", "drop2", "drop1", "aligned", "w3", "w6", "cosine", "sap", "seed3", "seed2", "gp", "wing"]
+# "depth" (added 2026-11-30, after both final runs): the test with a free transit depth per sector or quarter in both
+# models (depthfit.py; prior calibrated on ordinary planets, scripts/depth_scatter.py). Placed last among the
+# rejecting reruns so that it only acts on what every other test lets through. Before it was adopted it was run on
+# every end-to-end injected moon with a Pandora signal (scripts/depth_rerun.py): TESS 0 of 10 passing moons lost,
+# Kepler see results_kepler2/SUMMARY.md.
+PANDORA_PARTS = ["wide", "drop2", "drop1", "aligned", "w3", "w6", "cosine", "sap", "seed3", "seed2", "gp", "depth",
+                 "wing"]
+if MISSION == "jwst":  # the systematics variants in place of the detrending ones (scripts/jwst_rank.py's order)
+    PANDORA_PARTS = ["wide", "aligned", "drop2", "drop1", "poly2", "ramp", "biweight", "mask2", "seed3", "seed2", "gp",
+                     "depth", "wing"]
+# v2 rule set (config.GAUNTLET, gauntlet2.py): the search fit's consistency test first (it also decides whether the
+# signal is a Pandora signal at all), the aligned test with shrunk timing offsets and the density cap in place of the
+# refits without the strongest transits and the aligned test, then the shared reruns
+V2_PARTS = ("consist", "aligned_s", "cap")
+if GAUNTLET == "v2" and MISSION != "jwst":
+    PANDORA_PARTS = ["consist", "wide", "aligned_s", "cap", "w3", "w6", "cosine", "sap", "seed3", "seed2", "gp",
+                     "depth", "wing"]
 LIGHT_MASS_FRACTION = 1e-3  # massless moon: M_moon <= this x the planet's lowest prior mass
 WING_EDGE = 0.6  # outside-the-transit test keeps points more than this many T14 from the aligned mid-transit
 # flags that do not by themselves rule a signal out before the Pandora reruns
@@ -214,7 +240,7 @@ def vet_base(pid, c=None):
             lcp0 = pandora.prepare_lightcurve(t, lcd.flux[keep], t0=T0ref0, period=P, duration=T14, priors=priors0,
                                               **search.prep_kw_for(p, g, priors0))
         ta, fa = lcp0["time_all"], lcp0["flat"]
-        cad_d = float(np.median(cad)) / 86400
+        cad_d = cad / 86400
         in_tr = np.abs(tr.phase(ta, g["T0"], P)) < 0.5 * T14 + 2 * cad_d
         sig = search.sector_sigma(sector, fa, in_tr)
         w = np.where(np.isfinite(sig) & (sig > 0), 1 / sig**2, 0)
@@ -280,7 +306,7 @@ def epoch_depths(c):
     T0, P = _num(row.get("T0_lin")), _num(row.get("P_lin"))
     if not (np.isfinite(T0) and np.isfinite(P)):
         T0, P = g["T0"], g["P"]
-    half = min(0.5 * g["T14"] + max(g["T14"], 0.2), _num(row.get("fit_halfwidth_d"), np.inf))
+    half = min(0.5 * g["T14"] + max(g["T14"], tr.MIN_BASELINE_D), _num(row.get("fit_halfwidth_d"), np.inf))
     covered = ((trans.cov_in > 0.7) & (trans.cov_ing > 0.5) & (trans.cov_egr > 0.5) & (trans.cov_pre > 0.4)
                & (trans.cov_post > 0.4))
     tmpl = tr.Template(g, np.unique(cad))
@@ -386,6 +412,13 @@ def _group_step_sigma(d, key):
     return float(norm.isf(max(fdist.sf((chi2_b / dof_b) / s2, dof_b, dof_w), 1e-300)))
 
 
+def _runs(key, det):
+    """The ln B of every run behind a median-of-seeds decision (search.detect_screen, SEED_MEDIAN), as
+    {"runs_<key>": "a b c ..."}; {} when the rerun was decided by a single run."""
+    r = det.get("dlnz_runs") if isinstance(det, dict) else None
+    return {f"runs_{key}": " ".join(f"{x:.2f}" for x in r)} if r else {}
+
+
 def vet_pandora_part(pid, part, c=None):
     """See _vet_pandora_part; every rerun of a signal whose search fit hit a planet prior edge uses the wider
     priors (search.WIDE_PRIORS), so that the reruns do not inherit the default priors' unreliable Bayes factor."""
@@ -408,12 +441,17 @@ def _vet_pandora_part(pid, part, c=None):
     import pandoramoon as pandora
     c = c or _context(pid)
     p, g, lcd, keep = c["p"], c["g"], c["lcd"], c["keep"]
+    if part in V2_PARTS:
+        from . import gauntlet2
+        return gauntlet2.run_part(part, c)
     if part in ("light", "aligned"):
         return _massless_moon(c, aligned=part == "aligned")
     if part == "wing":
         return _outside_transit(c)
     if part == "gp":
-        return _gp_detect(c)
+        return _gp_detect_jwst(c) if MISSION == "jwst" else _gp_detect(c)
+    if part == "depth":
+        return _depth_detect(c)
     if part in VARIANTS:
         if part == "wide" and PLANET_EDGE not in " | ".join((c.get("extra") or {}).get("det_warnings", []) or []):
             return {}  # only needed when the search's fit hit a planet prior edge
@@ -426,7 +464,7 @@ def _vet_pandora_part(pid, part, c=None):
             with warnings.catch_warnings():
                 warnings.simplefilter("ignore")
                 r, _, _, _ = search.analyse_planet(p, g, lcd, keep, [], pandora_only=True, **VARIANTS[part])
-            out = {f"dlnz_{part}": r["dlnz"], f"cand_{part}": bool(r["candidate"])}
+            out = {f"dlnz_{part}": r["dlnz"], f"cand_{part}": bool(r["candidate"]), **_runs(part, r)}
             if part == "wide":
                 out["warn_wide"] = " | ".join(r.get("warnings") or [])
             return out
@@ -449,9 +487,14 @@ def _vet_pandora_part(pid, part, c=None):
         lcp = pandora.prepare_lightcurve(t, lcd.flux[keep], t0=T0ref, period=g["P"], duration=g["T14"],
                                          priors=priors, **search.prep_kw_for(p, g, priors))
     ep_pts = np.round((lcp["time"] - T0ref) / g["P"]).astype(int)
-    like = search.planet_likelihood(lcp, cad, sector, g["P"], sel=~np.isin(ep_pts, top[:n_drop]))
+    sel = ~np.isin(ep_pts, top[:n_drop])
+    inside = np.abs(tr.phase(lcp["time"], g["T0"], g["P"])) < 0.5 * g["T14"]
+    if np.unique(ep_pts[sel & inside]).size < 2:
+        return {f"dlnz_{part}": np.nan, f"untestable_{part}": True}
+    like = search.planet_likelihood(lcp, cad, sector, g["P"], sel=sel)
     try:
-        return {f"dlnz_{part}": search.detect_screen(like, priors, need="dlnz")["dlnz"]}
+        det = search.detect_screen(like, priors, need="dlnz")
+        return {f"dlnz_{part}": det["dlnz"], **_runs(part, det)}
     except (IndexError, RuntimeError, ValueError):
         return {f"dlnz_{part}": np.nan}
 
@@ -505,7 +548,7 @@ def _massless_moon(c, aligned):
         det = search.detect_screen(search.planet_likelihood(lcp, cad, sector, g["P"]), light)
     except (IndexError, RuntimeError, ValueError) as e:
         return {f"dlnz_{k}": np.nan, f"cand_{k}": False, f"error_{k}": f"{type(e).__name__}: {e}"}
-    res = {f"dlnz_{k}": det["dlnz"], f"cand_{k}": bool(det["candidate"])}
+    res = {f"dlnz_{k}": det["dlnz"], f"cand_{k}": bool(det["candidate"]), **_runs(k, det)}
     if aligned and det["candidate"]:
         # refit without the transit that carries most of this fit's signal, as drop1 does for the full fit
         # (HD 207897 b, full-archive run: aligned ln B 4.5, without its strongest transit -1.2)
@@ -515,9 +558,18 @@ def _massless_moon(c, aligned):
             return res
         top = max(ep_d, key=ep_d.get)
         ep_pts = np.round((lcp["time"] - T0ref) / g["P"]).astype(int)
-        like1 = search.planet_likelihood(lcp, cad, sector, g["P"], sel=ep_pts != top)
+        sel = ep_pts != top
+        centre = _num(c["row"].get("T0_lin"), g["T0"])
+        period = _num(c["row"].get("P_lin"), g["P"])
+        inside = np.abs(tr.phase(lcp["time"], centre, period)) < 0.5 * g["T14"]
+        if np.unique(ep_pts[sel & inside]).size < 2:
+            res["aligned_drop1_note"] = "fewer than two covered transits remain"
+            return res
+        like1 = search.planet_likelihood(lcp, cad, sector, g["P"], sel=sel)
         try:
-            res["dlnz_aligned_drop1"] = search.detect_screen(like1, light, need="dlnz")["dlnz"]
+            d1 = search.detect_screen(like1, light, need="dlnz", min_dlnz=ALIGNED_DROP1_MIN)
+            res["dlnz_aligned_drop1"] = d1["dlnz"]
+            res.update(_runs("aligned_drop1", d1))
         except (IndexError, RuntimeError, ValueError) as e:
             res["aligned_drop1_note"] = f"{type(e).__name__}: {e}"
     return res
@@ -540,12 +592,13 @@ def _outside_transit(c):
     T0 = _num(row.get("T0_lin")) if np.isfinite(_num(row.get("T0_lin"))) else g["T0"]
     P = _num(row.get("P_lin")) if np.isfinite(_num(row.get("P_lin"))) else g["P"]
     u = (lcp["time"] - T0 + 0.5 * P) % P - 0.5 * P
-    sel = np.abs(u) > WING_EDGE * g["T14"]
+    # A long exposure centred outside the cut can still contain planetary ingress or egress.
+    sel = np.abs(u) - 0.5 * cad[lcp["in_window"]] / 86400 > WING_EDGE * g["T14"]
     try:
         det = search.detect_screen(search.planet_likelihood(lcp, cad, sector, g["P"], sel=sel), light)
     except (IndexError, RuntimeError, ValueError) as e:
         return {"dlnz_wing": np.nan, "cand_wing": False, "error_wing": f"{type(e).__name__}: {e}"}
-    return {"dlnz_wing": det["dlnz"], "cand_wing": bool(det["candidate"])}
+    return {"dlnz_wing": det["dlnz"], "cand_wing": bool(det["candidate"]), **_runs("wing", det)}
 
 
 def stack_timing(c, min_transits=6):
@@ -565,7 +618,7 @@ def stack_timing(c, min_transits=6):
     t, f, e, cad, q = lcd.time, st["flat0"], st["sig0"], lcd.cadence_s, lcd.sector
     T0 = _num(row.get("T0_lin")) if np.isfinite(_num(row.get("T0_lin"))) else g["T0"]
     P = _num(row.get("P_lin")) if np.isfinite(_num(row.get("P_lin"))) else g["P"]
-    half = 0.5 * g["T14"] + max(g["T14"], 0.2)
+    half = 0.5 * g["T14"] + max(g["T14"], tr.MIN_BASELINE_D)
     ok = keep & np.isfinite(f) & np.isfinite(e) & (e > 0)
     ep = np.round((t - T0) / P).astype(int)
     u = t - (T0 + ep * P)
@@ -588,6 +641,32 @@ def stack_timing(c, min_transits=6):
     x2 = float(np.sum(w * (oc - np.sum(w * oc) / np.sum(w)) ** 2))
     return {"n_stack_groups": len(oc), "stack_ttv_chi2": x2, "stack_ttv_p": float(chi2_dist.sf(x2, len(oc) - 1)),
             "stack_ttv_rms_min": float(1440 * np.std(oc))}
+
+
+def _depth_detect(c):
+    """Pandora's test with a free transit depth per (sector, cadence) group in both models, integrated out with
+    the prior width calibrated on ordinary planets (depthfit.py, scripts/depth_scatter.py): a depth that differs
+    between sectors (neighbours' light, each product's and sector's contamination estimate) then no longer counts
+    as a moon. Not run for a single group."""
+    from . import depthfit
+    p, g, lcd, keep = c["p"], c["g"], c["lcd"], c["keep"]
+    taus = depthfit.group_taus(lcd, keep)
+    if len(taus) < 2:
+        return {}
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            r, lcp, det, _ = search.analyse_planet(p, g, lcd, keep, [], pandora_only=True, depth_tau=taus)
+        out = {"dlnz_depth": r["dlnz"], "cand_depth": bool(r["candidate"]), **_runs("depth", r),
+               "n_groups_depth": len(taus),
+               "tau_depth_max": float(max(v[0] for v in taus.values()))}
+        # the depth factors the planet-only model takes at its best fit (the steps between sectors it absorbs)
+        like = search.planet_likelihood(lcp, lcd.cadence_s[keep], lcd.sector[keep], g["P"], depth_tau=taus)
+        a, _ = depthfit.depth_factors(like, depthfit._model_flux0(like, det["best"]["planet"]))
+        out["depth_factors"] = "; ".join(f"{k}:{x:.3f}" for k, x in zip(like.depth["labels"], a))
+        return out
+    except (IndexError, RuntimeError, ValueError) as e:
+        return {"dlnz_depth": np.nan, "cand_depth": None, "error_depth": f"{type(e).__name__}: {e}"}
 
 
 def _gp_detect(c, kernel="sho"):
@@ -620,9 +699,39 @@ def _gp_detect(c, kernel="sho"):
     except (IndexError, RuntimeError, ValueError, FloatingPointError) as ex:
         return {"dlnz_gp": np.nan, "error_gp": f"{type(ex).__name__}: {ex}"}
     amp, tau = getattr(gp, "amp", None), getattr(gp, "tau", None)  # None for multi-term kernels
-    return {"dlnz_gp": det["dlnz"], "cand_gp": bool(det["candidate"]),
+    return {"dlnz_gp": det["dlnz"], "cand_gp": bool(det["candidate"]), **_runs("gp", det),
             "gp_amp_ppm": 1e6 * float(amp) if amp is not None else np.nan,
             "gp_tau_d": float(tau) if tau is not None else np.nan}
+
+
+def _gp_detect_jwst(c):
+    """JWST form of the simultaneous-GP rerun: Pandora's test on the light curve that was NOT detrended first, with
+    the visits' systematics fitted together with each model: a line per exposure segment (offset and slope,
+    marginalised), an SHO Gaussian process for the correlated noise, and a free offset at every flux step that
+    GP.find_steps finds outside the planet's transits (mirror tilt events; never two within 2 T14, so that two breaks
+    cannot carve out a moon's dip). Hyperparameters fitted with the planet's transits masked: a JWST visit has no
+    stretch beyond the moon's reach (the masked zone of the TESS / Kepler rerun covers whole visits)."""
+    import pandoramoon as pandora
+    from pandoramoon.gp import GP
+    from .jwst import SEG_GAP_D
+    p, g, lcd, keep = c["p"], c["g"], c["lcd"], c["keep"]
+    t, f, e = lcd.time[keep], lcd.flux[keep], lcd.err[keep]
+    priors, _, _ = search.planet_priors(p, g, t)
+    intr = np.abs(tr.phase(t, g["T0"], g["P"])) < 0.6 * g["T14"]
+    for tc in g.get("tc_meas", []):
+        intr |= np.abs(t - tc) < 0.6 * g["T14"]
+    try:
+        gp = GP.fit(t, f, e, mask=intr, kernel="sho", baseline="linear", gap=SEG_GAP_D,
+                    steps=dict(min_sep=2 * g["T14"]))
+        like = pandora.Likelihood(t, f, e, epoch_distance=g["P"], gp=gp)
+        det = search.detect_screen(like, priors)
+    except (IndexError, RuntimeError, ValueError, FloatingPointError, np.linalg.LinAlgError) as ex:
+        return {"dlnz_gp": np.nan, "error_gp": f"{type(ex).__name__}: {ex}"}
+    steps = getattr(gp, "steps", None)
+    return {"dlnz_gp": det["dlnz"], "cand_gp": bool(det["candidate"]), **_runs("gp", det),
+            "gp_amp_ppm": 1e6 * float(gp.amp) if gp.amp is not None else np.nan,
+            "gp_tau_d": float(gp.tau) if gp.tau is not None else np.nan,
+            "gp_n_steps": int(len(steps)) if steps is not None else 0}
 
 
 def wide_rejects(cand_wide, warn_wide, error_wide=None):
@@ -641,6 +750,8 @@ def part_rejects(part, res):
         return False
     if part == "gp":   # only an explicit non-detection rejects (a failed GP fit does not)
         return res.get("cand_gp") is False
+    if part == "depth":  # not run (a single depth group): no evidence either way
+        return bool(res) and res.get("cand_depth") is False
     if part == "aligned":
         # only a lost signal stops the remaining reruns; its refit without the strongest transit is judged in
         # flags (ALIGNED_DROP1_MIN, set from the end-to-end injections), so every rerun runs for those signals
@@ -653,6 +764,9 @@ def part_rejects(part, res):
         return not _yes(res.get(f"cand_{part}"))
     if part == "light":  # diagnostic only
         return False
+    if part in V2_PARTS:
+        from . import gauntlet2
+        return gauntlet2.part_rejects_v2(part, res)
     if res.get(f"untestable_{part}"):  # too few transits left to refit: untestable, not rejected
         return False
     d = _num(res.get(f"dlnz_{part}"))
@@ -716,6 +830,9 @@ def flags(v, row):
         if "gp" not in gone and v.get("cand_gp") is not None and pd.notna(v.get("cand_gp")) \
                 and not _yes(v.get("cand_gp")):
             f.append("Pandora signal gone with a simultaneous GP noise model")
+        if "depth" not in gone and v.get("cand_depth") is not None and pd.notna(v.get("cand_depth")) \
+                and not _yes(v.get("cand_depth")):
+            f.append("Pandora signal gone with a free transit depth per sector")
         for k in PANDORA_PARTS:
             # the wing test is a diagnostic; a failed GP fit is not evidence against the signal
             if k not in ("wing", "gp") and isinstance(v.get(f"error_{k}"), str):
@@ -785,6 +902,10 @@ def flags(v, row):
         # stable prograde zone (0.49 R_Hill) within ~1.5 Roche radii: no room for a long-lived moon large
         # enough for TESS (and its transit would merge with the planet's)
         f.append("no room for a long-lived moon (Hill-stable zone ~ Roche limit)")
+    if MISSION == "jwst" and _num(row.get("rp_re"), 0.0) > 109.2 * _num(row.get("rs"), np.inf):
+        # WD 1856+534 b (JWST run): a planet of 10 Earth radii crossing a white dwarf of 1.4; the transit models
+        # (batman's fit, capped at Rp/R* 0.6, and Pandora's) cannot describe it, and a moon repairs the misfit
+        f.append("planet larger than its star (white-dwarf host): the transit model does not apply")
     if isinstance(v.get("vet_error"), str):
         f.append(f"vetting failed: {v['vet_error']}")
     return f
@@ -813,6 +934,14 @@ TTV_CONTEXT_FLAGS = ("known TTV planet (NASA Exoplanet Archive)", "known compani
 CHANNEL_FLAGS = {"TTVs too large for any Hill-stable moon": "ttv", "TDVs too large for any moon": "tdv",
                  "stacked dip too deep for a moon smaller than the planet": "ose",
                  "stacking signal sits at the transit edges (gone with a wider hidden zone)": "ose"}
+
+
+def screen_flags(r):
+    """(rejecting flags, cautions) of a screening record under the run's rule set (config.GAUNTLET)."""
+    if GAUNTLET == "v2":
+        from . import gauntlet2
+        return gauntlet2.flags_v2(r)
+    return split_flags(flags(r, r), r)
 
 
 def split_flags(f, row):

@@ -38,10 +38,11 @@ def statistic(x, r, w, half_dur, taus):
 
 def _gather(t, flat, w, centres, x_excl, x_max):
     xs, rs, ws = [], [], []
+    x_excl = np.broadcast_to(x_excl, t.shape)
     for c in centres:
         lo, hi = np.searchsorted(t, [c - x_max, c + x_max])
         x = t[lo:hi] - c
-        m = np.abs(x) > x_excl
+        m = np.abs(x) > x_excl[lo:hi]
         xs.append(x[m])
         rs.append(flat[lo:hi][m] - 1)
         ws.append(w[lo:hi][m])
@@ -58,15 +59,17 @@ def run(t, flat, w, centres, P, T14, tau_min, tau_max, cadence_d, n_tau=16):
     the controls, plus the binned stacked profile for plotting.
     """
     hd = 0.5 * T14
-    x_excl = hd + 2 * cadence_d
     taus = np.geomspace(tau_min, tau_max, n_tau)
     x_max = tau_max + hd + max(0.5 * T14, 0.1)
     ok = np.isfinite(flat) & (w > 0)
+    x_excl = hd + 2 * np.broadcast_to(cadence_d, t.shape)[ok]
     t, flat, w = t[ok], flat[ok], w[ok]
     x, r, ww = _gather(t, flat, w, centres, x_excl, x_max)
     if len(x) < 50:
         return None
     snr, tau, A, sA = statistic(x, r, ww, hd, taus)
+    if not np.isfinite(snr):
+        return None
     wsum = ww.sum()
     # Control stacks: same epochs, centres shifted by 2 x_max ... P/2 in either direction
     shifts = np.arange(2 * x_max, 0.5 * P, 0.5 * x_max)
@@ -76,7 +79,9 @@ def run(t, flat, w, centres, P, T14, tau_min, tau_max, cadence_d, n_tau=16):
         xc, rc, wc = _gather(t, flat, w, centres + d, x_excl, x_max)
         if len(xc) < 50 or wc.sum() < 0.5 * wsum:
             continue
-        ctrl.append(statistic(xc, rc, wc, hd, taus)[0])
+        score = statistic(xc, rc, wc, hd, taus)[0]
+        if np.isfinite(score):
+            ctrl.append(score)
     ctrl = np.array(ctrl)
     out = dict(ose_snr=snr, ose_tau=tau, ose_amp_ppm=1e6 * A, ose_amp_err_ppm=1e6 * sA,
                ose_n_ctrl=len(ctrl), ose_x_max=x_max)
