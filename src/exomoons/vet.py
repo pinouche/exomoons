@@ -142,22 +142,35 @@ MOON_LIMIT = "size / mass limit"    # ... and for a moon at its largest radius o
 # rejecting reruns so that it only acts on what every other test lets through. Before it was adopted it was run on
 # every end-to-end injected moon with a Pandora signal (scripts/depth_rerun.py): TESS 0 of 10 passing moons lost,
 # Kepler see results_kepler2/SUMMARY.md.
-PANDORA_PARTS = ["wide", "drop2", "drop1", "aligned", "w3", "w6", "cosine", "sap", "seed3", "seed2", "gp", "depth",
-                 "wing"]
+V1_PANDORA_PARTS = ["wide", "drop2", "drop1", "aligned", "w3", "w6", "cosine", "sap", "seed3", "seed2", "gp",
+                    "depth", "wing"]
 if MISSION == "jwst":  # the systematics variants in place of the detrending ones (scripts/jwst_rank.py's order)
-    PANDORA_PARTS = ["wide", "aligned", "drop2", "drop1", "poly2", "ramp", "biweight", "mask2", "seed3", "seed2", "gp",
-                     "depth", "wing"]
+    V1_PANDORA_PARTS = ["wide", "aligned", "drop2", "drop1", "poly2", "ramp", "biweight", "mask2", "seed3", "seed2",
+                        "gp", "depth", "wing"]
 # v2 rule set (config.GAUNTLET, gauntlet2.py): the search fit's consistency test first (it also decides whether the
 # signal is a Pandora signal at all), the aligned test with shrunk timing offsets and the density cap in place of the
 # refits without the strongest transits and the aligned test, then the shared reruns
 V2_PARTS = ("consist", "aligned_s", "cap")
-if GAUNTLET == "v2" and MISSION != "jwst":
-    PANDORA_PARTS = ["consist", "wide", "aligned_s", "cap", "w3", "w6", "cosine", "sap", "seed3", "seed2", "gp",
-                     "depth", "wing"]
+V2_PANDORA_PARTS = ["consist", "wide", "aligned_s", "cap", "w3", "w6", "cosine", "sap", "seed3", "seed2", "gp",
+                    "depth", "wing"] if MISSION != "jwst" else V1_PANDORA_PARTS
+PANDORA_PARTS = V2_PANDORA_PARTS if GAUNTLET == "v2" else V1_PANDORA_PARTS
 LIGHT_MASS_FRACTION = 1e-3  # massless moon: M_moon <= this x the planet's lowest prior mass
 WING_EDGE = 0.6  # outside-the-transit test keeps points more than this many T14 from the aligned mid-transit
 # flags that do not by themselves rule a signal out before the Pandora reruns
 CONTEXT_FLAGS = ("diluted (CROWDSAP < 0.9)", "mostly full-frame-image data")
+
+
+def pandora_parts(parts=None, *, gauntlet=None):
+    """The requested Pandora reruns that are enabled by the current rules, in screening order."""
+    if parts is None:
+        parts = PANDORA_PARTS
+        if gauntlet is not None and gauntlet != GAUNTLET:
+            parts = V2_PANDORA_PARTS if gauntlet == "v2" else V1_PANDORA_PARTS
+    parts = list(parts)
+    if any(part in V2_PARTS for part in parts):
+        from . import gauntlet2
+        return [part for part in parts if gauntlet2.part_enabled(part)]
+    return parts
 
 
 def _context(pid):
@@ -188,7 +201,7 @@ def vet_one(pid, pandora_checks=True):
     c = _context(pid)
     res = vet_base(pid, c)
     if pandora_checks:
-        for part in PANDORA_PARTS:
+        for part in pandora_parts():
             res.update(vet_pandora_part(pid, part, c))
     return res
 
@@ -787,8 +800,8 @@ def _yes(x):
     return bool(_num(x, 0.0))
 
 
-def flags(v, row):
-    """Reasons to doubt a candidate's signal (v: vetting results, row: search results)."""
+def flags(v, row, *, gauntlet=None):
+    """Reasons to doubt a candidate's signal, with rerun errors taken from the selected gauntlet."""
     f = []
     for k in ["centr_col", "centr_row"]:
         # a shift in the moon zone rejects only if the centroid also follows the flux there (aux_follow; NaN in
@@ -833,7 +846,7 @@ def flags(v, row):
         if "depth" not in gone and v.get("cand_depth") is not None and pd.notna(v.get("cand_depth")) \
                 and not _yes(v.get("cand_depth")):
             f.append("Pandora signal gone with a free transit depth per sector")
-        for k in PANDORA_PARTS:
+        for k in pandora_parts(gauntlet=gauntlet):
             # the wing test is a diagnostic; a failed GP fit is not evidence against the signal
             if k not in ("wing", "gp") and isinstance(v.get(f"error_{k}"), str):
                 f.append(f"Pandora rerun {k} failed: {v[f'error_{k}']}")
@@ -940,7 +953,7 @@ def screen_flags(r):
     """(rejecting flags, cautions) of a screening record under the run's rule set (config.GAUNTLET)."""
     if GAUNTLET == "v2":
         from . import gauntlet2
-        return gauntlet2.flags_v2(r)
+        return gauntlet2.flags_v2(r, require_complete=True)
     return split_flags(flags(r, r), r)
 
 

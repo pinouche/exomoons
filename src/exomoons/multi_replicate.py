@@ -8,23 +8,22 @@ every B transit:
     ln BF_B = sum_j ln < exp(-dchi2_j(phase) / 2) >_phase,   dchi2_j = chi2(planet + A's moon) - chi2(planet alone)
 
 (B's own planet fit: its depth, limb darkening and ephemeris; the moon's radius scaled by B's planet radius over A's,
-so the moon dims as much as the planet in B's band and aperture). The same statistic on B's data with A's moon
-injected at a random phase at every transit gives its distribution if the moon were real; p_real is the share of
-injections at or below the observed value. B refutes A's moon when B would see it (median injected ln BF > 3) and
-p_real < 0.01; B is uninformative when the median injected ln BF < 1.
+so the moon dims as much as the planet in B's band and aperture). The reference distribution simulates A's moon once
+per transit at a random phase, with independent Gaussian noise from B's photometric and calibrated timing errors.
+The observed data and the simulations use the same phase-marginalised statistic. p_real is the lower-tail Monte
+Carlo p-value, including the observed statistic in the rank. B refutes A's moon when B would see it (median injected
+ln BF > 3) and p_real < 0.01. B is uninformative when the median injected ln BF < 1.
 
-Three versions separate the two halves of the mass-radius degeneracy. "phot": the moon's own dips at B's points
-outside the planet's transit (there the planet-only model is flat whatever B's planet parameters, so the test does
-not depend on how Pandora reshaped the planet to make room for the moon). "timing": B's measured transit times
-(errors calibrated per instrument) against the barycentric wobble the moon's mass causes at each phase. "full": both,
-sharing the phase of each transit. Pandora moons that live inside the planet's transit (a shape change) leave little
-for either part: the self-test (A's moon on A's own data) shows how much of A's evidence the two parts carry.
+"wing" uses the moon's dips outside the planet's transit, where the planet-only model is flat. "phot" adds the
+phase-dependent variation inside the planet's transit when B has its own planet fit. "timing" compares B's measured
+transit times to the barycentric wobble the moon's mass causes at each phase. "full" combines photometry and timing,
+sharing the phase of each transit. The self-test (A's moon on A's own data) shows how much of A's evidence these
+statistics recover.
 
     python -m exomoons.multi_replicate
 Output: results_multi/replication.csv
 """
 import json
-import sys
 import warnings
 
 import numpy as np
@@ -221,57 +220,60 @@ def logmeanexp(x, axis=-1):
     return (m + np.log(np.mean(np.exp(x - m), axis=axis, keepdims=True))).squeeze(axis)
 
 
-def _dchi(r, w, V):
-    """dchi2 of models r ~ V[b] against r ~ 0, observed and with V[a] injected (rows a, columns b)."""
-    vv = (V**2) @ w                       # (N,)
-    obs = vv - 2 * V @ (w * r)            # (N,)
-    cross = (V * w) @ V.T                 # (N_a, N_b): sum w V_a V_b
-    inj = vv[None, :] - 2 * (V @ (w * r))[None, :] - 2 * cross
-    return obs, inj
+def _phase_scores(residual, templates, phases, rng):
+    """Per-phase log likelihood ratios for whitened inputs, with the observed scores in row zero."""
+    observed = templates @ residual
+    penalty = 0.5 * np.sum(templates**2, axis=1)
+    if phases is None:
+        return (observed - penalty)[None, :]
+    # In templates.T = Q @ R, independent standard normal noise stays standard normal in the columns of Q.
+    # Draw those components directly so long light curves need no array of shape (draws, cadences).
+    factor = np.linalg.qr(templates.T, mode="r")
+    noise = rng.standard_normal((len(phases), factor.shape[0]))
+    simulated = (factor[:, phases].T + noise) @ factor
+    return np.vstack((observed, simulated)) - penalty
 
 
 def predictive(g, moon, k_ratio, transits, rng, visits=False):
     """ln BF of A's moon on B's transits (phase marginalised per transit): its dips outside the planet's transit
     ("wing"), plus its transit-to-transit changes inside the transit ("phot"), its pull on the planet alone
-    ("timing"), and photometry + timing sharing the phase ("full"); observed, and with the moon injected at random
-    phases."""
-    D = {v: [] for v in VARIANTS}
-    obs = {v: 0.0 for v in VARIANTS}
-    n_dip = n_tim = 0
-    for tr_ in transits:
-        use, wu, V, dt = transit_models(g, moon, k_ratio, tr_, in_transit=not visits)
-        f, w = tr_["f"][use], 1 / tr_["e"][use] ** 2
-        model = np.ones(use.sum()) if visits else planet_model(g, tr_)[use]
-        r = f - model
-        zero = (np.zeros(N_PHASE), np.zeros((N_PHASE, N_PHASE)))
-        if len(r):
-            n_dip += 1
-            cw = _dchi(r[wu], w[wu], V[:, wu]) if wu.any() else zero
-            cp = _dchi(r, w, V)
-        else:
-            cw = cp = zero
-        if np.isfinite(tr_["oc"]) and tr_["oc_err"] > 0:
-            n_tim += 1
-            oc, s2 = tr_["oc"], tr_["oc_err"] ** 2
-            oci = oc + dt[:, None]
-            ct = (((oc - dt) ** 2 - oc**2) / s2, ((oci - dt[None, :]) ** 2 - oci**2) / s2)
-        else:
-            ct = zero
-        parts = dict(wing=cw, phot=cp, timing=ct, full=(cp[0] + ct[0], cp[1] + ct[1]))
-        for v, (co, ci) in parts.items():
-            obs[v] += float(logmeanexp(-0.5 * co))
-            D[v].append(logmeanexp(-0.5 * ci, axis=1))
+    ("timing"), and photometry + timing sharing the phase ("full"). Pass rng=None to score only the observations."""
     if not transits:
         return None
+    n_ref = N_INJ if rng is not None else 0
+    phases = rng.integers(N_PHASE, size=(len(transits), n_ref)) if rng is not None else [None] * len(transits)
+    scores = {v: np.zeros(1 + n_ref) for v in VARIANTS}
+    zero = np.zeros((1 + n_ref, N_PHASE))
+    n_dip = n_tim = 0
+    for tr_, injected_phase in zip(transits, phases):
+        use, wu, V, dt = transit_models(g, moon, k_ratio, tr_, in_transit=not visits)
+        wing = phot = timing = zero
+        if use.any():
+            n_dip += 1
+            sigma = tr_["e"][use]
+            model = 1.0 if visits else planet_model(g, tr_)[use]
+            r = (tr_["f"][use] - model) / sigma
+            templates = V / sigma
+            if wu.any():
+                wing = _phase_scores(r[wu], templates[:, wu], injected_phase, rng)
+            phot = wing
+            if (~wu).any():
+                phot = wing + _phase_scores(r[~wu], templates[:, ~wu], injected_phase, rng)
+        if np.isfinite(tr_["oc"]) and tr_["oc_err"] > 0:
+            n_tim += 1
+            sigma = tr_["oc_err"]
+            timing = _phase_scores(np.array([tr_["oc"] / sigma]), dt[:, None] / sigma, injected_phase, rng)
+        for v, phase_scores in dict(wing=wing, phot=phot, timing=timing, full=phot + timing).items():
+            scores[v] += logmeanexp(phase_scores)
     out = {}
-    pick = rng.integers(N_PHASE, size=(N_INJ, len(transits)))
-    for v in VARIANTS:
-        Dv = np.array(D[v])
-        inj = Dv[np.arange(len(Dv))[None, :], pick].sum(axis=1)
-        out[v] = dict(lnbf_obs=obs[v], lnbf_inj_med=float(np.median(inj)), lnbf_inj_q05=float(np.quantile(inj, 0.05)),
-                      lnbf_inj_q95=float(np.quantile(inj, 0.95)),
-                      p_real=float((1 + np.sum(inj <= obs[v])) / (1 + N_INJ)), n_transits=len(transits),
-                      n_phot=n_dip, n_timed=n_tim)
+    for v, values in scores.items():
+        observed, reference = values[0], values[1:]
+        r = dict(lnbf_obs=float(observed), n_transits=len(transits), n_phot=n_dip, n_timed=n_tim)
+        if n_ref:
+            q05, median, q95 = np.quantile(reference, (0.05, 0.5, 0.95))
+            r.update(lnbf_inj_med=float(median), lnbf_inj_q05=float(q05), lnbf_inj_q95=float(q95),
+                     p_real=float((1 + np.count_nonzero(reference <= observed)) / (1 + n_ref)))
+        out[v] = r
     return out
 
 
@@ -313,15 +315,17 @@ def density(moon):
 def verdict(r, dens=np.nan):
     """refuted: B would see the moon (median injected ln BF > 3) and does not (p_real < 0.01). uninformative: B would
     not see it (median injected ln BF < 1). supported: ln BF > 3 AND above 95 % of the swapped moons on the same
-    data (p_null < 0.05), and still > 3 without B's strongest transit; 'supported_unphysical' when the moon is denser
-    than DENSITY_MAX (its support is then timing or shape that a moon cannot explain). consistent: the rest."""
+    data (p_null < 0.05), with a finite ln BF > 3 after dropping B's strongest transit. 'supported_unphysical' when
+    the moon is denser than DENSITY_MAX (its support is then timing or shape that a moon cannot explain).
+    consistent: the rest."""
     if r is None:
         return "no_data"
     if r["lnbf_inj_med"] < 1:
         return "uninformative"
     if r["lnbf_inj_med"] > 3 and r["p_real"] < 0.01:
         return "refuted"
-    if r["lnbf_obs"] > 3 and r.get("p_null", 1.0) < 0.05 and not (r.get("lnbf_obs_drop_top", 99) <= 3):
+    drop_top = r.get("lnbf_obs_drop_top", np.nan)
+    if r["lnbf_obs"] > 3 and r.get("p_null", 1.0) < 0.05 and np.isfinite(drop_top) and drop_top > 3:
         return "supported" if dens <= DENSITY_MAX else "supported_unphysical"
     return "consistent"
 
@@ -348,7 +352,7 @@ def run(seed=11):
                 continue
             try:
                 res = predictive(gB, moon, gB["k"] / kA, trB, rng, visits=B in VISIT_INSTR)
-                nulls = [predictive(gB, m, gB["k"] / kA, trB, rng, visits=B in VISIT_INSTR)
+                nulls = [predictive(gB, m, gB["k"] / kA, trB, None, visits=B in VISIT_INSTR)
                          for m in null_moons(moon, pool_others, rng)]
             except Exception as e:  # noqa: BLE001
                 rows.append(base | dict(status=f"error: {type(e).__name__}: {e}"))
@@ -358,11 +362,11 @@ def run(seed=11):
             # strongest transit (62 of its 68 came from one TESS transit)
             if res and any(res[v]["lnbf_obs"] > 3 and all(x is None or x[v]["lnbf_obs"] < res[v]["lnbf_obs"]
                                                           for x in nulls) for v in VARIANTS):
-                nulls = [predictive(gB, m, gB["k"] / kA, trB, rng, visits=B in VISIT_INSTR)
+                nulls = [predictive(gB, m, gB["k"] / kA, trB, None, visits=B in VISIT_INSTR)
                          for m in null_moons(moon, pool_others, rng, n=len(pool_others))]
             jk = {}
             if res and len(trB) >= 2:
-                per = [predictive(gB, moon, gB["k"] / kA, [x], rng, visits=B in VISIT_INSTR) for x in trB]
+                per = [predictive(gB, moon, gB["k"] / kA, [x], None, visits=B in VISIT_INSTR) for x in trB]
                 for v in VARIANTS:
                     c = np.array([q[v]["lnbf_obs"] for q in per])
                     jk[v] = float(res[v]["lnbf_obs"] - c.max())

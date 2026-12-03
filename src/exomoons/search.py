@@ -19,12 +19,15 @@ import pandas as pd
 from . import dilution, lc as lcmod
 from . import ose, transit as tr, ttv
 from .config import CLIP_RUN_MAX_S, GAUNTLET, MIN_TRANSITS, MISSION, RESULTS
-from .physics import (HILL_STABLE_FRACTION, M_EARTH, M_SUN, R_SUN, hill_time, ld_quadratic,
+from .physics import (HILL_STABLE_FRACTION, M_EARTH, M_SUN, R_EARTH, R_SUN, hill_time, ld_quadratic, mass_from_radius,
                       semi_major_axis)
 
 if MISSION == "jwst":  # JWST visits: per-visit systematics in place of the biweight detrending (jwst.py)
     from . import jwst as _jwst
     _jwst.install()
+
+if GAUNTLET == "v2":
+    from . import gauntlet2  # validate the rules before any per-planet error handling
 
 OUT = RESULTS / "search"
 MIN_SNR = 7.0
@@ -193,12 +196,17 @@ def single_epoch(det):
 
 
 def planet_priors(p, g, t, wide=False):
-    """Pandora's default priors around our fitted planet; planet mass from the catalog if measured.
+    """Pandora's priors with a measured catalog mass or a continuous estimate from the fitted radius.
     wide=True: the planet priors widened (WIDE_PRIORS)."""
     import pandoramoon as pandora
     from pandoramoon.search import _PRI
     Rs, Ms = p.rs * R_SUN, p.ms * M_SUN
-    Mp = p.mp_me * M_EARTH if p.mp_source == "catalog(NEA)" else pandora.planet_mass_estimate(g["k"], Rs)
+    if p.mp_source == "catalog(NEA)" and pd.notna(p.mp_me) and 0 < p.mp_me < np.inf:
+        Mp = p.mp_me * M_EARTH
+    else:
+        Mp = float(mass_from_radius(g["k"] * Rs / R_EARTH)) * M_EARTH
+    if not np.isfinite(Mp) or Mp <= 0:
+        raise ValueError("planet mass prior requires a valid catalog mass or fitted radius")
     T0ref = g["T0"] + np.round((np.median(t) - g["T0"]) / g["P"]) * g["P"]
     P_err = g["P_err"] if np.isfinite(g["P_err"]) and g["P_err"] > 0 else 1e-4 * g["P"]
     kw = dict(t0_bary=T0ref, per_bary=g["P"], r_planet=g["k"], per_bary_err=P_err, R_star=Rs, M_star=Ms, M_planet=Mp)
@@ -382,7 +390,6 @@ def analyse_planet(p, g, lcd, keep, others_note, prep_kw=None, seed=1, pandora_o
     if GAUNTLET == "v2" and det["best"].get("moon") and det["best"].get("planet"):
         # v2: measured vs expected Delta chi^2 per transit and per season / sector, and the static-bump fit, at the
         # two best fits (gauntlet2.py; used in place of Pandora's epoch jackknife by rank.select)
-        from . import gauntlet2
         try:
             out.update(gauntlet2.consistency(like, det["best"]["moon"], det["best"]["planet"],
                                              gauntlet2.group_of(sector[lcp["in_window"]])))

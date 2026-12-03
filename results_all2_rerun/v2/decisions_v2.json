@@ -1,0 +1,26 @@
+{
+ "on": {
+  "z": false,
+  "group": false,
+  "epoch": true,
+  "bump": false,
+  "aligned_s": true,
+  "als_cons": false,
+  "cap": false
+ },
+ "rule": "a test stays only if it costs <= 5 % of clean injected moons AND removes >= 50 % of planet-only control false moons (agreed 2026-12-02 before survivors were looked at)",
+ "decided": "2026-12-03, scripts/gauntlet_v2_ablation.py on confirmed planets (Kepler kepler2_rerun + TESS all2_rerun); aligned_s revised after the transit-matched controls",
+ "evidence": {
+  "epoch": "moons 5/249 Kepler, 3/122 TESS (2.0-2.5 %); control false moons 22/31 removed (71 %) - kept",
+  "z": "moons ~2 %; false moons 7/31 (23 %), none alone - off",
+  "group": "moons ~2 %; false moons 10/31 (32 %), 1 alone - off",
+  "bump": "moons 5/249 (2 %); false moons 0/45 - off",
+  "aligned_s": "Kept as an explicit exception to the <= 5% moon-loss rule. Aligned_s alone rejected 7/131 (5.3%) of screened Kepler development injections and flagged 13/131 in total (old aligned 27/131). It removed 10/20 TESS transit-matched control false moons (13/20 with als_cons). With alignment disabled, the TTV-copy controls passed 8/10 on TOI-1859.01 and 10/10 on KOI-1783.02. Old aligned rejected 9/10 on TOI-1859.01. The earlier decision to disable aligned_s used constant controls. Sampling uncertainty: 7/131 has a 95% interval of 2.2-10.7%. The TESS development replay gives 14/121 (11.6%, 6.5-18.7%) rejected by aligned_s alone, which this exception did not cite.",
+  "als_cons": "moons 10/131 Kepler alone (7.6 %); false moons 0 - off",
+  "cap": "moons 0-1; false moons 1-3 of 31 - off by the rule (harmless physical bound: keeping it changes no survivor)",
+  "ttv_context": "kept: transit-matched controls on TOI-1130.01 / TOI-175.02 give false moons surviving both rule sets without it"
+ },
+ "final_recommendation": "2026-12-03 14:20, with all controls (constant + transit-matched on every survivor): the switches above ('v2 with decisions') keep more injected moons but also more control false moons than the current rules (Kepler 71/36 vs 57/21; TESS 70/49 vs 45/36). Recommended instead: hybrid = consistency gate (per-epoch statistic) replacing only the first-look jackknife, current aligned and drop tests kept, no v2 rerun test (Kepler 54/15, TESS 53/35 with 9 moons / 6 false moons whose old reruns never ran). See scripts/gauntlet_v2_ablation.py. Not yet a pipeline switch: flags_v2 does not read it.",
+ "evidence_scope": "Development injections and controls used to select switches. The 2nd/98th percentile cutoffs target 98% retention in the fitting sample. Measure generalization with the frozen configuration on new stellar light curves.",
+ "holdout": "2026-12-03 prospective holdout, frozen switches and calibration (v2/holdout/protocol.json, code code:e535084281765005; scripts/gauntlet_v2_validate.py holdout). Ten new stars per mission. ln B >= 3 injections: Kepler 29 on 8 stars, TESS 31 on 9. Gate (epoch statistic) keeps Kepler 29/29 (95% interval >= 88%) and TESS 29/31 (79-99%, both losses on TOI-2020.01). The jackknife keeps 29/29 and 22/31. z, group and bump each keep 29/29 and 31/31. aligned_s alone rejects Kepler 1/29 and TESS 5/31 (16%, 5.5-34%, five stars). The holdout supports the gate. It does not support the aligned_s exception on TESS: development and holdout both put its lone cost above 5%. Kepler pooled 8/160 (5.0%). Switches unchanged here. Changing them needs a new protocol and new stars."
+}

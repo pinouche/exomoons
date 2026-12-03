@@ -1,0 +1,19 @@
+{
+ "Z_REST_MIN": -1.8222721349348343,
+ "P_GROUP_MIN": 0.0002372472050848907,
+ "P_EPOCH_MIN": 3.65938165897363e-10,
+ "GROUP_SCALE": 1.0,
+ "BUMP_MAX": 0.5526483294217747,
+ "S2_EPOCH": 1.7126290320801454,
+ "K_EPOCH": 0.05917936021651906,
+ "S2_GROUP": 1.1463979702337146,
+ "K_GROUP": 0.06057402756866562,
+ "EXP_MIN_TERM": 0.1,
+ "E_MIN": 9.0,
+ "n_injected": 430,
+ "n_lnB3": 249,
+ "hosts": "confirmed clean development hosts",
+ "n_z_testable": 247,
+ "n_group_testable": 245,
+ "rule": "Fitting target of 98% retention per testable statistic on development injections"
+}

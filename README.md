@@ -61,6 +61,68 @@ writes `SUMMARY.md`. Set `EXOMOONS_RUN` for it: the default run stays the TESS o
 Example: `EXOMOONS_RUN=all uv run exomoons search`. For the full archive, `search.run_streaming()` searches
 stars while the download is still running; `search.merge_waves()` then writes `search_results.csv`.
 
+**Experimental v2 screening** is selected with `EXOMOONS_GAUNTLET=v2`. The reference TESS (`all2_rerun`) and
+Kepler (`kepler2_rerun`) runs include versioned `v2/calibration_v2.json` and `v2/decisions_v2.json` files.
+The `scripts/gauntlet_v2_*.py` drivers evaluate injections, calibrate thresholds, run controls, screen real
+signals and compare the results. For a replication using `EXOMOONS_RESULTS_DIR`, copy both rule files from the
+matching reference run into the new results directory's `v2/` subdirectory.
+
+V2 requires both rule files by default. To bootstrap a new calibration or deliberately try the experimental
+defaults, set `EXOMOONS_V2_ALLOW_DEFAULTS=1`. A missing calibration then uses the uncalibrated thresholds, including
+a zero epoch probability cutoff, and a missing decisions file enables every test. Existing rule files still apply.
+`EXOMOONS_V2_DECISIONS=0` explicitly enables every test while keeping the calibration requirement.
+
+The 98% target is set by the percentiles fitted on development injections with ln B ≥ 3. A five-fold replay
+refits both noise and thresholds outside each held-out set of KIC or TIC stars. It uses the recorded switches,
+whose selection used the development data. The replay measured the following retention among testable injections.
+
+| Statistic | Kepler | TESS |
+|---|---:|---:|
+| Rest-of-transits z | 241/247 (97.6%) | 111/117 (94.9%) |
+| Season or sector consistency | 237/245 (96.7%) | 105/114 (92.1%) |
+| Epoch consistency | 238/247 (96.4%) | 113/117 (96.6%) |
+| Static bump | 242/249 (97.2%) | 119/122 (97.5%) |
+
+The recorded configuration retains `aligned_s` as an explicit exception to the 5% moon-loss rule. It alone
+rejected 7/131 (5.3%) of the screened Kepler development injections. The decision also considered the removal of
+10/20 TESS transit-matched control false moons. `gauntlet_v2_validate.py replay` writes `v2/retention_replay.json`
+with per-fold star IDs, pooled and equally weighted host retention, and coverage of the available screening records.
+
+For prospective validation, select a reference run with `EXOMOONS_RUN` and execute the following from the repo root. The
+selection records the trial list, development star IDs, calibration parameters and switches in `v2/holdout/protocol.json`
+before injection outcomes are generated. Both stages use that snapshot. Every outcome row also records a code version:
+a hash of `src/exomoons/*.py`, the five scripts that produce and score the holdout, and the Pandora version. A stage
+does not resume rows from other code, and the evaluation rejects detection and screening rows from different code.
+Run the stages from a copy of the code when the working tree may change during the run. Stage B runs the quick checks
+and v2-specific refits, and the report counts unscored trials. The study skips shared and v1-only refits.
+
+```sh
+uv run python scripts/gauntlet_v2_e2e.py select-holdout 1
+uv run python scripts/gauntlet_v2_e2e.py run-holdout detect 8
+uv run python scripts/gauntlet_v2_e2e.py run-holdout screen 8
+uv run python scripts/gauntlet_v2_validate.py holdout
+```
+
+The first holdout (2026-12-03, code `code:e535084281765005`) placed 58 Kepler and 76 TESS injections on 10 new
+stars per mission. `v2/holdout/retention.json` holds the counts below for injections with ln B ≥ 3. Intervals are exact
+binomial 95% intervals that treat trials as independent. Injections on one star are correlated, so the true
+uncertainty is wider.
+
+| Check (frozen settings) | Kepler | TESS |
+|---|---:|---:|
+| Rest-of-transits z, season or sector, static bump (each) | 29/29 (≥ 88%) | 31/31 (≥ 89%) |
+| Epoch consistency = installed gate | 29/29 (≥ 88%) | 29/31 (79–99%), both on TOI-2020.01 |
+| Pandora's epoch jackknife, which the gate replaces | 29/29 | 22/31 (52–86%) |
+| `aligned_s` alone rejects | 1/29 (0.1–18%) | 5/31 (5.5–34%), five stars |
+| All differential screening checks pass | 22/29 | 19/31 |
+
+The holdout is too small to confirm a 2% loss per statistic. It rules out losses above about 12% on Kepler and
+21% for the TESS epoch statistic. It reproduces the gate's gain over the jackknife on TESS. It does not support the
+`aligned_s` exception on TESS. Development (14/121, 11.6%) and holdout (5/31) both place its lone cost above 5%. On
+Kepler, the pooled cost is 8/160 (5.0%, 2.2–9.6%). Other screening losses come from general flags. In TESS, the
+archive TTV flag rejects all five moons injected on TOI-791.01. The switches stay as frozen. Any change needs a new
+protocol and new stars.
+
 **Kepler run** (`src/exomoons/kepler.py`): `EXOMOONS_RUN=kepler uv run python -m exomoons.kepler catalog` builds the
 planet list from the NASA Exoplanet Archive's cumulative KOI table (CONFIRMED and CANDIDATE) plus confirmed Kepler
 planets that are not KOIs (Kepler-1708 b, whose epoch the archive lacks, is set from its two transits), and two
@@ -129,6 +191,12 @@ Run the stages in order with `uv run exomoons <stage>`:
 
 Code lives in `src/exomoons/`; downloaded data in `data/` (never modified after download).
 
+## Regression tests
+
+Run `uv run --locked python -m unittest discover -v` from the repository root. The suite uses Python's built-in
+`unittest` and synthetic data for the Pandora likelihood checks. Pandora is pinned to 2.1 because the depth and
+density-cap integrations use its private sampler interface.
+
 ## Methods in brief
 
 - **Light curves**: SPOC PDCSAP flux (2-min) with lightkurve's default quality mask; TESS-SPOC or QLP
@@ -143,7 +211,8 @@ Code lives in `src/exomoons/`; downloaded data in `data/` (never modified after 
 - **TTV / TDV**: each transit is fitted with the global transit shape (shift, stretch, depth, local
   line). Errors are the larger of the curvature error and the profile-likelihood width over the full
   search range. Chi-square tests against a linear ephemeris / constant duration, with errors
-  calibrated on the population of single-planet systems and a leave-one-out check.
+  calibrated on the population of single-planet systems and a leave-one-out check. The population
+  scale brings the median chi-square CDF to 0.5 when inflation is needed, including scales above 50.
 - **Stacking test (orbital sampling effect)**: the flux around the planet's transits is stacked in the
   planet's frame and fitted with the average moon-dip profile (arcsine-distributed moon positions)
   for moon distances up to 0.49 Hill radii. The null distribution comes from the same light curve
@@ -151,6 +220,10 @@ Code lives in `src/exomoons/`; downloaded data in `data/` (never modified after 
 - **Photodynamical test**: Pandora 2.1 `detect` (planet+moon vs planet-only Bayes factor with an epoch
   jackknife; candidate at ln B > 3 with the jackknife passed), then Pandora's full `NestedSampler` for
   candidates that survive vetting.
+- **Planet mass**: use a measured catalog mass when available. Otherwise, use the fitted radius with
+  the Chen & Kipping relation and a continuous transition to a Jupiter-mass fallback from 10 to 14 Earth
+  radii. The same mass sets the moon-mass prior and the Hill radius. Existing search products record
+  the mass used at fit time, so applying the updated prior to those targets requires a new search.
 - **Moon-specific evidence** (vetting, added in the full-archive run): Pandora's moon may weigh up to half
   the planet whatever its radius, so changes in the planet's own transit times or shape can earn a large
   Bayes factor with an impossibly dense moon (HD 332231 b: 25 Earth masses inside 1 Earth radius). A

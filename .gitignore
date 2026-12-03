@@ -19,7 +19,28 @@ dist/
 # manifests, all re-fetchable
 data/
 
-# Analysis scripts and every results folder (results, results_all2,
-# results_multi, ...) stay out of the repo
-scripts/
+# Keep local analysis scripts and generated results ignored. Version the v2
+# drivers and the rule files for the two reference runs.
+scripts/*
+!scripts/gauntlet_v2_calibrate.py
+!scripts/gauntlet_v2_score.py
+!scripts/gauntlet_v2_e2e.py
+!scripts/gauntlet_v2_ablation.py
+!scripts/gauntlet_v2_controls.py
+!scripts/gauntlet_v2_real.py
+!scripts/gauntlet_v2_validate.py
 results*/
+!/results_all2_rerun/
+/results_all2_rerun/*
+!/results_all2_rerun/v2/
+/results_all2_rerun/v2/*
+!/results_all2_rerun/v2/calibration_v2.json
+!/results_all2_rerun/v2/decisions_v2.json
+!/results_all2_rerun/v2/scorecard.json
+!/results_kepler2_rerun/
+/results_kepler2_rerun/*
+!/results_kepler2_rerun/v2/
+/results_kepler2_rerun/v2/*
+!/results_kepler2_rerun/v2/calibration_v2.json
+!/results_kepler2_rerun/v2/decisions_v2.json
+!/results_kepler2_rerun/v2/scorecard.json

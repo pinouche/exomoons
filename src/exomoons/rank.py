@@ -1,5 +1,6 @@
 """Calibrate the population statistics, select candidate signals, and vet them."""
 import json
+import math
 import time
 from collections import defaultdict
 from concurrent.futures import ProcessPoolExecutor, as_completed
@@ -23,17 +24,28 @@ MIN_CAL = {"corot": 10, "jwst": 8}.get(MISSION, 20)
 
 
 def chi2_scale(x, dof):
-    """Factor c such that chi2 / c has median CDF 0.5 over the population (c >= 1: errors only inflated)."""
-    ok = np.isfinite(x) & (dof > 0)
+    """Scale chi-square to a median CDF of 0.5, with a floor of 1 and at least MIN_CAL valid references."""
+    x, dof = np.broadcast_arrays(np.asarray(x, dtype=float), np.asarray(dof, dtype=float))
+    ok = np.isfinite(x) & (x >= 0) & np.isfinite(dof) & (dof > 0)
     x, dof = x[ok], dof[ok]
     if len(x) < MIN_CAL:
         return 1.0
-    f = lambda c: np.median(chi2.cdf(x / c, dof)) - 0.5  # noqa: E731
-    try:
-        c = brentq(f, 0.05, 50)
-    except ValueError:
+
+    def residual(scale):
+        return np.median(chi2.cdf(x / scale, dof)) - 0.5
+
+    if residual(1.0) <= 0:
         return 1.0
-    return max(1.0, float(c))
+    # Search in log space so the bracket can span every representable scale above 1.
+    max_scale = float(np.finfo(float).max)
+    if residual(max_scale) > 0:
+        raise OverflowError("timing chi-square scale exceeds the floating-point range")
+    log_max = math.log(max_scale)
+
+    def from_log(log_scale):
+        return max_scale if log_scale == log_max else math.exp(log_scale)
+
+    return from_log(brentq(lambda log_scale: residual(from_log(log_scale)), 0.0, log_max))
 
 
 def calibrate(df):
@@ -71,6 +83,8 @@ def select(df):
         df["sig_pandora"] |= analysed & df.n_epochs.between(1, 2) & (df.dlnz >= 3)
     if GAUNTLET == "v2":  # ln B >= 3 and the evidence consistent across transits, in place of the epoch jackknife
         from . import gauntlet2
+        # Retain the v1 signal for vetting when another channel survives the v2 gate.
+        df["sig_pandora_old"] = df["sig_pandora"]
         df["sig_pandora"] = analysed & pd.Series([gauntlet2.sig_pandora_v2(r) for r in df.to_dict("records")],
                                                  index=df.index, dtype=bool)
     df["sig_ttv"] = analysed & (df.n_good >= 4) & (df.p_ttv_cal < P_TIMING) & (df.p_ttv_jk_cal < P_TIMING_JK)
@@ -98,15 +112,15 @@ def _vet_part(pid, part):
 def vet_all(cand, workers=14, rerun_all=RUN in ("all2", "all2_rerun") or MISSION in ("kepler", "corot", "jwst"),
             parts=None):
     """Quick checks for every signal, then the Pandora reruns for the Pandora signals that pass them
-    (rerun_all: for every Pandora signal, so each gets the full physical screening whatever its quick-check
-    flags say; default in the Kepler and CoRoT runs, after the TESS shortlist showed what the skipped reruns had hidden).
+    (under v2, either Pandora flag qualifies a selected candidate).
+    rerun_all schedules the full physical screening for every such candidate regardless of quick-check flags.
 
     Each rerun is its own job (largest first, the most often decisive kind first), so no planet's six reruns
     queue up in one worker. Once a rerun rejects a signal, the signal's reruns that have not started yet are
     cancelled and listed in pandora_cancelled; signals already rejected by the quick checks (other than the
     context flags) get pandora_checks = 'skipped ...'."""
     t0 = time.time()
-    parts = vet.PANDORA_PARTS if parts is None else parts
+    parts = vet.pandora_parts(parts)
     out = {}
     with ProcessPoolExecutor(workers, initializer=search._init) as ex:
         order = cand.sort_values("n_sectors", ascending=False).pid.tolist()
@@ -117,10 +131,20 @@ def vet_all(cand, workers=14, rerun_all=RUN in ("all2", "all2_rerun") or MISSION
                 print(f"quick checks {i}/{len(futs)}  {(time.time() - t0) / 60:.1f} min", flush=True)
 
         rows = add_physical_bounds(cand).set_index("pid", drop=False)
+        needs_pandora = cand.sig_pandora.fillna(False).astype(bool)
+        other_signal_pids = set()
+        if GAUNTLET == "v2":
+            if "sig_pandora_old" in cand:
+                needs_pandora |= cand.sig_pandora_old.eq(True)
+            other = cand.reindex(columns=["sig_ttv", "sig_tdv", "sig_ose"]).eq(True).any(axis=1)
+            other_signal_pids = set(cand.pid[other])
         todo = []
-        for pid in cand.pid[cand.sig_pandora.fillna(False).astype(bool)]:
-            pre = [f for f in vet.flags(out[pid], {**rows.loc[pid].to_dict(), "sig_pandora": False})
+        for pid in cand.pid[needs_pandora]:
+            row = rows.loc[pid].to_dict()
+            pre = [f for f in vet.flags(out[pid], {**row, "sig_pandora": False})
                    if f not in vet.CONTEXT_FLAGS]
+            if GAUNTLET == "v2":
+                pre, _ = vet.split_flags(pre, row)
             if pre and not rerun_all:
                 out[pid]["pandora_checks"] = "skipped (rejected by the quick checks)"
             else:
@@ -143,7 +167,8 @@ def vet_all(cand, workers=14, rerun_all=RUN in ("all2", "all2_rerun") or MISSION
             r = fut.result()
             out[pid].update(r)
             n_run += 1
-            if vet.part_rejects(part, r):
+            # The consistency gate removes only Pandora when a timing or stacking channel is active.
+            if (part != "consist" or pid not in other_signal_pids) and vet.part_rejects(part, r):
                 for pt, f2 in mine[pid]:
                     if f2.cancel():
                         gone[pid].append(pt)

@@ -13,15 +13,23 @@ HILL_STABLE_FRACTION = 0.4895
 
 
 def mass_from_radius(rp_re):
-    """Mean planet mass [M_earth] from radius [R_earth].
+    """Estimated planet mass [M_earth] from radius [R_earth].
 
-    Inverts the Chen & Kipping (2017) piecewise power law. Above ~10 R_earth the
-    relation is degenerate (giant planets all have ~1 R_J), so 1 M_J is assumed.
+    Invert the Terran and Neptunian branches of Chen & Kipping (2017) up to
+    10 R_earth. Join that estimate to the 1 M_J giant-planet fallback with a
+    power law between 10 and 14 R_earth, where radius alone poorly constrains mass.
     """
     r = np.asarray(rp_re, dtype=float)
-    m = np.where(r <= 1.2298, (r / 1.008) ** (1 / 0.279), 2.04 * (r / 1.2298) ** (1 / 0.589))
-    m = np.where(r >= 10.0, M_JUP / M_EARTH, m)
-    return np.where(np.isfinite(r) & (r > 0), m, np.nan)
+    r = np.where(np.isfinite(r) & (r > 0), r, np.nan)
+    r_terran_max = 1.008 * 2.04**0.279
+    r_neptunian_max, r_giant = 10.0, 14.0
+    r_base = np.minimum(r, r_neptunian_max)
+    m_base = np.where(r_base <= r_terran_max, (r_base / 1.008) ** (1 / 0.279),
+                      2.04 * (r_base / r_terran_max) ** (1 / 0.589))
+    m_neptunian_max = 2.04 * (r_neptunian_max / r_terran_max) ** (1 / 0.589)
+    r_transition = np.clip(r, r_neptunian_max, r_giant)
+    fraction = np.log(r_transition / r_neptunian_max) / np.log(r_giant / r_neptunian_max)
+    return m_base * (M_JUP / M_EARTH / m_neptunian_max) ** fraction
 
 
 def semi_major_axis(period_d, mstar_sun):

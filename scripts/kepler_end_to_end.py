@@ -32,6 +32,31 @@ P_BINS = [(10, 25), (25, 60), (60, 150), (150, 2000)]           # period [d], Ke
 P_BINS_TESS = [(1, 5), (5, 10), (10, 25), (25, 2000)]           # TESS: most planets with room are short-period
 PER_CELL = 2
 PARTS = ["wide", "aligned", "drop2", "drop1", "w3", "w6", "cosine", "sap", "seed3", "seed2", "gp", "wing", "depth"]
+INJECTION_KEY = ["pid", "r_moon_re", "a_frac", "seed"]
+
+
+def screening_rule_version():
+    from exomoons.config import GAUNTLET
+    if GAUNTLET == "v2":
+        from exomoons import gauntlet2
+        return gauntlet2.rule_version()
+    return GAUNTLET
+
+
+def completed_injections(old, rule_version, *, parts_mode, redo_screening=False):
+    """Keep saved trials that satisfy the requested run. A None mode requests detection only."""
+    if old.empty:
+        return old
+    missing = pd.Series(index=old.index, dtype=object)
+    same_rules = old.get("rule_version", missing).eq(rule_version)
+    # These outcomes occur before any signal rules apply.
+    terminal = old.stage.isin(["geometry", "planet fit"])
+    detected = old.stage.eq("detection")
+    screened = old.stage.eq("screening") & (not redo_screening)
+    if parts_mode is not None:
+        detected &= old.get("why", missing).eq("no signal")
+        screened &= old.get("parts_mode", missing).eq(parts_mode)
+    return old[terminal | (same_rules & (detected | screened))].drop_duplicates(INJECTION_KEY, keep="last")
 
 
 def select():
@@ -117,7 +142,7 @@ def job(args):
     from exomoons.physics import M_EARTH
     pid, R, f, seed, ctx, detect_only = args
     t0 = time.time()
-    out = dict(pid=pid, r_moon_re=R, a_frac=f, seed=seed)
+    out = dict(pid=pid, r_moon_re=R, a_frac=f, seed=seed, rule_version=screening_rule_version())
     try:
         search._init()
         s = json.loads((search.OUT / search.safe_name(pid) / "summary.json").read_text())["row"]
@@ -172,7 +197,7 @@ def job(args):
         # the whole record, so that flag rules can be re-applied later without rerunning (vet.flags(rec, rec))
         out["record"] = json.dumps(search._jsonable({k: val for k, val in m.items()
                                                      if not isinstance(val, (list, dict, np.ndarray))}), default=str)
-        out.update(stage="screening", flags=" ; ".join(flags), survives=not flags,
+        out.update(stage="screening", parts_mode="full", flags=" ; ".join(flags), survives=not flags,
                    strong=(not flags) and vet._yes(v.get("cand_wing")),
                    **{k: v.get(k) for k in ["dlnz_aligned", "dlnz_aligned_drop1", "dlnz_drop2", "dlnz_gp", "dlnz_wing",
                                             "cand_wing"]})
@@ -185,29 +210,26 @@ def job(args):
 
 
 def run(workers, redo_screening=False, detect_only=False):
-    """redo_screening: screen again the injections that reached the screening (after a change of the screening
-    code); those that gave no signal stay valid while the search itself is unchanged."""
+    """Redo screening for saved signals while reusing terminal outcomes under matching rules."""
     from exomoons import inject
     from exomoons.config import RESULTS
     from exomoons.physics import M_EARTH, R_EARTH, R_SUN
+    rule_version = screening_rule_version()
     t = pd.read_csv(RESULTS / "e2e_targets.csv")
     ranked = pd.read_csv(RESULTS / "search_results_ranked.csv", low_memory=False).set_index("pid")
     tag = os.environ.get("E2E_TAG", "")
     outp = RESULTS / (f"e2e_injections_{tag}.csv" if tag else "e2e_injections.csv")
-    done = set()
     old = pd.read_csv(outp) if outp.exists() else pd.DataFrame()
-    if len(old):
-        old = old[old.stage != "error"]
-        if redo_screening:
-            old = old[old.stage != "screening"]
-        done = set(zip(old.pid, old.r_moon_re, old.a_frac, old.seed))
+    completed = completed_injections(old, rule_version, parts_mode=None if detect_only else "full",
+                                     redo_screening=redo_screening)
+    done = set(completed[INJECTION_KEY].itertuples(index=False, name=None)) if len(completed) else set()
     jobs, n_all = [], 0
     plan_path = os.environ.get("E2E_PLAN")
     plan = None
     if plan_path:
         plan = pd.read_csv(plan_path, usecols=["pid", "r_moon_re", "a_frac", "seed"])
         plan = plan.set_index(["pid", "r_moon_re", "a_frac"], verify_integrity=True).seed.to_dict()
-    rows = old.to_dict("records") if len(old) else []
+    rows = completed.to_dict("records")
     from exomoons import search
     for pid in t.pid:
         s = json.loads((search.OUT / search.safe_name(pid) / "summary.json").read_text())["row"]
@@ -229,7 +251,7 @@ def run(workers, redo_screening=False, detect_only=False):
                 if (*key, seed) in done:
                     continue
                 if not allowed:
-                    rows.append(dict(pid=pid, r_moon_re=R, a_frac=f, seed=seed, stage="geometry",
+                    rows.append(dict(pid=pid, r_moon_re=R, a_frac=f, seed=seed, stage="geometry", rule_version=rule_version,
                                      why="outside the radius or Roche bound with the new planet fit"))
                     continue
                 jobs.append((pid, R, f, seed, ctx, detect_only, s["g_P"]))
@@ -247,8 +269,10 @@ def run(workers, redo_screening=False, detect_only=False):
             tmp.replace(outp)
             if i % 10 == 0 or i == len(futs):
                 print(f"{i}/{len(futs)}  {(time.time() - t0) / 60:.1f} min", flush=True)
-    if not jobs and rows:
-        pd.DataFrame(rows).to_csv(outp, index=False)
+    if not jobs and (rows or len(old)):
+        tmp = outp.with_suffix(".tmp")
+        (pd.DataFrame(rows) if rows else completed).to_csv(tmp, index=False)
+        tmp.replace(outp)
     print("done", flush=True)
 
 

@@ -27,15 +27,16 @@ cap          Pandora's test with the moon's density capped at RHO_CAP (Kipping e
 
 flags_v2 applies the v2 rules to a screening record (the same records vet.flags reads).
 """
+import hashlib
 import json
 import math
+import os
 import warnings
 
 import numpy as np
 from numba import njit
 
 from . import depthfit  # noqa: F401 - its pandoramoon patch must be installed before ours (see _CapModel)
-from . import search
 from . import transit as tr
 from .config import MISSION, RESULTS
 
@@ -44,58 +45,95 @@ from pandoramoon.sampling import LOGZERO, _loglike, _theta
 
 # ------------------------------------------------------------------------------------------------ settings
 E_MIN = 9.0         # expected Delta chi^2 outside the strongest transit below which the moon cannot be confirmed
-# consistency thresholds: set from clean-host injected moons (scripts/gauntlet_v2_calibrate.py) before any real
-# signal was looked at; see V2_CALIBRATION
-Z_REST_MIN = -3.0   # (obs - exp) / (2 sqrt(exp)) of all transits but the strongest
-P_GROUP_MIN = 1e-3  # chi^2 probability of (obs - exp) over seasons / sectors (after the injection scale)
-P_EPOCH_MIN = 0.0   # chi^2 probability of (obs - exp) over the transits (0: not used until calibrated)
-GROUP_SCALE = 1.0   # Q_group / dof of injected moons (noise not white): divides Q_group
-BUMP_MAX = 0.8      # bump Delta chi^2 / moon Delta chi^2 above which the moon is a repeated shape error
-# noise model of obs - exp per transit (epoch) and per season / sector (group): variance 4 S2 exp + K^2 exp^2 - the
-# light curve's noise beyond white (S2) and the first-look fit's fractional mismatch (K, which white noise alone
-# reads as an inconsistency in every strong moon); fitted on the same injected moons (1, 0: white noise only)
-S2_EPOCH, K_EPOCH, S2_GROUP, K_GROUP = 1.0, 0.0, 1.0, 0.0
 EXP_MIN_TERM = 0.1  # transits / groups expecting less Delta chi^2 than this carry no information: left out of q
 RHO_CAP = 20000.0   # kg / m^3 (20 g / cm^3)
 V2_CALIBRATION = RESULTS / "v2" / "calibration_v2.json"
 
+# Experimental values before calibration on clean-host injected moons (scripts/gauntlet_v2_calibrate.py).
+_CALIBRATION_DEFAULTS = dict(
+    Z_REST_MIN=-3.0,   # (obs - exp) / (2 sqrt(exp)) of all transits but the strongest
+    P_GROUP_MIN=1e-3,  # chi^2 probability over seasons / sectors after dividing Q_group by GROUP_SCALE
+    P_EPOCH_MIN=0.0,   # epoch probability cutoff (0 disables rejection)
+    GROUP_SCALE=1.0,
+    BUMP_MAX=0.8,      # bump Delta chi^2 / moon Delta chi^2 above which a repeated shape error is flagged
+    # Variance 4 S2 exp + K^2 exp^2 accounts for noise beyond white and fractional mismatch in the first-look fit.
+    S2_EPOCH=1.0, K_EPOCH=0.0, S2_GROUP=1.0, K_GROUP=0.0,
+)
 
-def load_calibration():
-    """Thresholds set on injected moons (if the calibration has been written)."""
+
+def _read_v2_rules(path):
+    try:
+        rules = json.loads(path.read_text())
+    except FileNotFoundError as e:
+        if os.environ.get("EXOMOONS_V2_ALLOW_DEFAULTS") == "1":
+            return None
+        raise FileNotFoundError(
+            f"Missing v2 screening rules at {path}. Provide the rule file or set "
+            "EXOMOONS_V2_ALLOW_DEFAULTS=1 to use experimental defaults for missing files."
+        ) from e
+    except ValueError as e:
+        raise ValueError(f"Invalid v2 screening rules at {path}: {e}") from e
+    if not isinstance(rules, dict):
+        raise ValueError(f"Invalid v2 screening rules at {path}: expected a JSON object")
+    return rules
+
+
+def load_calibration(calibration=None):
+    """Apply explicit calibration values or read the run's calibration file."""
     global Z_REST_MIN, P_GROUP_MIN, P_EPOCH_MIN, GROUP_SCALE, BUMP_MAX, S2_EPOCH, K_EPOCH, S2_GROUP, K_GROUP
-    if V2_CALIBRATION.exists():
-        c = json.loads(V2_CALIBRATION.read_text())
-        S2_EPOCH, K_EPOCH = float(c.get("S2_EPOCH", 1.0)), float(c.get("K_EPOCH", 0.0))
-        S2_GROUP, K_GROUP = float(c.get("S2_GROUP", 1.0)), float(c.get("K_GROUP", 0.0))
-        Z_REST_MIN = float(c.get("Z_REST_MIN", Z_REST_MIN))
-        P_EPOCH_MIN = float(c.get("P_EPOCH_MIN", P_EPOCH_MIN))
-        P_GROUP_MIN = float(c.get("P_GROUP_MIN", P_GROUP_MIN))
-        GROUP_SCALE = float(c.get("GROUP_SCALE", GROUP_SCALE))
-        BUMP_MAX = float(c.get("BUMP_MAX", BUMP_MAX))
+    if calibration is None:
+        calibration = _read_v2_rules(V2_CALIBRATION)
+    if calibration is None:
+        calibration = _CALIBRATION_DEFAULTS
+    values = {}
+    for key in _CALIBRATION_DEFAULTS:
+        try:
+            raw = calibration[key]
+            value = float(raw)
+            if isinstance(raw, bool) or not math.isfinite(value):
+                raise ValueError(key)
+        except (KeyError, TypeError, ValueError, OverflowError) as e:
+            raise ValueError(f"Invalid v2 calibration at {V2_CALIBRATION}: {key} must be a finite number") from e
+        values[key] = value
+    Z_REST_MIN = values["Z_REST_MIN"]
+    P_GROUP_MIN, P_EPOCH_MIN = values["P_GROUP_MIN"], values["P_EPOCH_MIN"]
+    GROUP_SCALE, BUMP_MAX = values["GROUP_SCALE"], values["BUMP_MAX"]
+    S2_EPOCH, K_EPOCH = values["S2_EPOCH"], values["K_EPOCH"]
+    S2_GROUP, K_GROUP = values["S2_GROUP"], values["K_GROUP"]
 
 
 load_calibration()
 
 # Phase-4 decisions: which v2 tests reject (all on = v2 as built). RESULTS/v2/decisions_v2.json {"on": {...}} switches
-# tests off that failed the pre-agreed rule (costs <= 5 % of clean injected moons AND removes >= 50 % of the planet-only
-# control false moons); EXOMOONS_V2_DECISIONS=0 ignores the file (v2 as built)
+# development switches chosen using injection losses and planet-only controls, including documented exceptions.
+# EXOMOONS_V2_DECISIONS=0 ignores the file (v2 as built).
 ON = dict(z=True, group=True, epoch=True, bump=True, aligned_s=True, als_cons=True, cap=True)
 V2_DECISIONS = RESULTS / "v2" / "decisions_v2.json"
 
 
 def set_decisions(on=None):
-    """apply a decisions dict (None: the file, unless EXOMOONS_V2_DECISIONS=0; {}: everything on)"""
-    import os
-    ON.update(dict.fromkeys(ON, True))
+    """Apply a decisions dict; None loads the file and {} explicitly enables all tests."""
+    decisions = dict.fromkeys(ON, True)
     if on is None:
-        if os.environ.get("EXOMOONS_V2_DECISIONS", "1") != "0" and V2_DECISIONS.exists():
-            on = json.loads(V2_DECISIONS.read_text()).get("on", {})
-        else:
-            on = {}
-    ON.update({k: bool(v) for k, v in on.items() if k in ON})
+        rules = None if os.environ.get("EXOMOONS_V2_DECISIONS") == "0" else _read_v2_rules(V2_DECISIONS)
+        if rules is not None:
+            on = rules.get("on")
+            if not isinstance(on, dict) or any(not isinstance(on.get(key), bool) for key in decisions):
+                raise ValueError(f"Invalid v2 decisions at {V2_DECISIONS}: 'on' must specify a boolean for every test")
+    if on is not None:
+        decisions.update({key: bool(value) for key, value in on.items() if key in ON})
+    ON.update(decisions)
 
 
 set_decisions()
+
+
+def rule_version():
+    """Identify the v2 rules and the effective calibration and decision settings."""
+    settings = (E_MIN, Z_REST_MIN, P_GROUP_MIN, P_EPOCH_MIN, GROUP_SCALE, BUMP_MAX,
+                S2_EPOCH, K_EPOCH, S2_GROUP, K_GROUP, EXP_MIN_TERM, RHO_CAP, ON)
+    digest = hashlib.sha256(json.dumps(settings, sort_keys=True).encode()).hexdigest()
+    return f"v2:{digest}"
 
 
 def confirmed_pids():
@@ -123,11 +161,12 @@ def group_of(sector):
 
 
 # ------------------------------------------------------------------------------------------------ likelihood
-def window_likelihood(c, sel=None, wide=None, time_map=None):
+def window_likelihood(c, sel=None, wide=None, time_map=None, prep_kw=None):
     """The search's detrended fit windows and Pandora likelihood of one planet (as search.analyse_planet builds them),
     with the group (group_of) of every output cadence. wide: planet priors widened (None: as the screening does,
     when the search's fit hit a planet prior edge). time_map: function of the window times (alignment)."""
     import pandoramoon as pandora
+    from . import search
     p, g, lcd, keep = c["p"], c["g"], c["lcd"], c["keep"]
     t, sector, cad = lcd.time[keep], lcd.sector[keep], lcd.cadence_s[keep]
     if wide is None:
@@ -137,7 +176,7 @@ def window_likelihood(c, sel=None, wide=None, time_map=None):
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         lcp = pandora.prepare_lightcurve(t, lcd.flux[keep], t0=T0ref, period=g["P"], duration=g["T14"],
-                                         priors=priors, **search.prep_kw_for(p, g, priors))
+                                         priors=priors, **search.prep_kw_for(p, g, priors, prep_kw))
     if time_map is not None:
         lcp = dict(lcp, time=time_map(lcp["time"]))
     like = search.planet_likelihood(lcp, cad, sector, g["P"], sel=sel)
@@ -331,6 +370,8 @@ def cap_prior_mass(priors, rho=RHO_CAP, n=200000, seed=0):
 
 def cap_detect(c):
     """The capped-density rerun (screening part 'cap')."""
+    from . import search
+
     try:
         like, lcp, priors, grp, _ = window_likelihood(c)
         like.rho_cap = RHO_CAP
@@ -451,6 +492,7 @@ def aligned_shrunk(c):
     """The aligned massless-moon test (vet._massless_moon) with shrunk_alignment, judged by ln B >= 3 and the
     consistency of its own best fit (in place of the jackknife and the refit without the strongest transit)."""
     import pandoramoon as pandora
+    from . import search
     from .vet import LIGHT_MASS_FRACTION
     fmap, summ = shrunk_alignment(c["trans"], c["row"], c["g"]["T14"])
     try:
@@ -473,7 +515,10 @@ def consist_part(c):
     best = (c.get("extra") or {}).get("det_best") or {}
     if not best.get("moon") or not best.get("planet"):
         return {"cons_note": "no best fit stored"}
-    like, lcp, priors, grp, _ = window_likelihood(c, wide=False)
+    # A saved best fit was evaluated in the original window, which depends on the mass prior used then.
+    halfwidth = _num((c.get("row") or {}).get("fit_halfwidth_d"))
+    prep_kw = {"fit_halfwidth": halfwidth} if np.isfinite(halfwidth) and halfwidth > 0 else None
+    like, lcp, _, grp, _ = window_likelihood(c, wide=False, prep_kw=prep_kw)
     out = consistency(like, best["moon"], best["planet"], grp)
     out.update(static_bump(like, best["planet"], best["moon"], float(lcp["settings"]["fit_halfwidth"]),
                            float(c["g"]["T14"])))
@@ -483,9 +528,18 @@ def consist_part(c):
 V2_PARTS = ["consist", "aligned_s", "cap"]
 
 
+def part_enabled(part):
+    """Whether the current decisions require this screening part."""
+    if part == "aligned_s":
+        return ON["aligned_s"] or ON["als_cons"]
+    if part == "cap":
+        return ON["cap"]
+    return True
+
+
 def run_part(part, c):
     """One v2 screening part on a vetting context (vet._context or an end-to-end injection's)."""
-    from . import vet
+    from . import search, vet
     if part == "consist":
         return consist_part(c)
     wide = vet.PLANET_EDGE in " | ".join((c.get("extra") or {}).get("det_warnings", []) or [])
@@ -504,14 +558,9 @@ def part_rejects_v2(part, res):
     """Whether a v2 rerun alone already rejects the signal (stops its remaining reruns; same rules as flags_v2)."""
     if part == "consist":
         return bool(res) and "cons_n_epochs" in res and consistency_verdict(res) == "reject"
-    if part == "aligned_s":
-        d = _num(res.get("dlnz_aligned_s"))
-        if not np.isfinite(d):
-            return False  # failed: flagged in flags_v2, the other reruns still run
-        return d < 3 or consistency_verdict(res, "als_cons") == "reject"
-    if part == "cap":
-        d = _num(res.get("dlnz_cap"))
-        return bool(np.isfinite(d) and d < 3)
+    if part in ("aligned_s", "cap"):
+        flag = _rerun_flag(part, res)
+        return bool(flag and not flag.startswith(UNTESTABLE))
     raise ValueError(part)
 
 
@@ -565,8 +614,33 @@ def sig_pandora_v2(m):
 GATE_FLAG = "Pandora evidence inconsistent across transits (v2 detection)"
 
 
-def flags_v2(m):
+def _rerun_flag(part, m):
+    """Evidence flag used both at rerun completion and when scoring saved results."""
+    if not part_enabled(part):
+        return None
+    d = _num(m.get(f"dlnz_{part}"))
+    if not np.isfinite(d):
+        return None
+    if part == "cap":
+        if d < 3:
+            return "no moon of physical density (<= 20 g/cm3)"
+    elif d < 3:
+        if ON["aligned_s"]:
+            return "no moon transit once timing variations beyond noise are aligned out"
+    elif ON["als_cons"]:
+        verdict = consistency_verdict(m, "als_cons")
+        if verdict == "reject":
+            return "aligned moon evidence inconsistent across transits"
+        if verdict == "untestable":
+            return UNTESTABLE + "aligned moon not visible in enough transits besides the strongest"
+    return None
+
+
+def flags_v2(m, *, require_complete=False):
     """(rejecting flags, cautions) of a screening record under the v2 rules.
+
+    With require_complete, a surviving record with required reruns listed as cancelled is untestable.
+
     The Pandora channel is v2's (consistency gate in place of the epoch jackknife). When the current rules see a Pandora
     signal that the gate drops while another channel (TTV / TDV / stacking) carries the signal, Pandora's general flags
     still apply - noise that fools Pandora near the transit also corrupts the timing and stacking measurements (vet
@@ -585,7 +659,7 @@ def flags_v2(m):
                and _num(m.get("dlnz")) >= 3 and consistency_verdict(m) == "reject" else "no channel")
         return [f"no signal (v2 detection: {why})"], []
     m["sig_pandora"] = new or old_p
-    old = vet.flags(m, m)
+    old = vet.flags(m, m, gauntlet="v2")
     f = [x for x in old if x not in REPLACED and not x.startswith(REPLACED_PREFIX)]
     if not TTV_CONTEXT_REJECTS:
         f = [x for x in f if x not in vet.TTV_CONTEXT_FLAGS]
@@ -598,19 +672,18 @@ def flags_v2(m):
         b = _num(m.get("bump_ratio"))
         if ON["bump"] and np.isfinite(b) and b >= BUMP_MAX:
             f.append("a dip at the same place in every transit fits as well as the moon")
-        if np.isfinite(_num(m.get("dlnz_aligned_s"))):
-            if _num(m.get("dlnz_aligned_s")) < 3:
-                if ON["aligned_s"]:
-                    f.append("no moon transit once timing variations beyond noise are aligned out")
-            elif ON["als_cons"]:
-                va = consistency_verdict(m, "als_cons")
-                if va == "reject":
-                    f.append("aligned moon evidence inconsistent across transits")
-                elif va == "untestable":
-                    f.append(UNTESTABLE + "aligned moon not visible in enough transits besides the strongest")
-        elif isinstance(m.get("error_aligned_s"), str):
+        if aligned_flag := _rerun_flag("aligned_s", m):
+            f.append(aligned_flag)
+        elif part_enabled("aligned_s") and not np.isfinite(_num(m.get("dlnz_aligned_s"))) \
+                and isinstance(m.get("error_aligned_s"), str):
             f.append(f"Pandora rerun aligned_s failed: {m['error_aligned_s']}")
-        if ON["cap"] and np.isfinite(_num(m.get("dlnz_cap"))) and _num(m.get("dlnz_cap")) < 3:
-            f.append("no moon of physical density (<= 20 g/cm3)")
+        if cap_flag := _rerun_flag("cap", m):
+            f.append(cap_flag)
     rej, cau = vet.split_flags(list(dict.fromkeys(f)), m)
+    if require_complete and not rej:
+        # Older runs could cancel required checks on a result that no longer rejects.
+        required = set(vet.pandora_parts(gauntlet="v2")) - {"wing", "light"}
+        missing = sorted(required.intersection(str(m.get("pandora_cancelled", "")).split(",")))
+        if missing:
+            rej.append(f"{UNTESTABLE}missing results for cancelled Pandora reruns ({', '.join(missing)})")
     return rej, cau
