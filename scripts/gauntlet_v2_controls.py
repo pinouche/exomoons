@@ -31,7 +31,7 @@ import pandas as pd
 warnings.filterwarnings("ignore")
 
 
-def job(args):
+def job(args, diagnostic=None):
     import warnings
     warnings.filterwarnings("ignore")
     from exomoons import gauntlet2 as g2
@@ -91,6 +91,8 @@ def job(args):
                    **{k: bool(r2.get(k)) for k in ["sig_pandora", "sig_ttv", "sig_tdv", "sig_ose"]})
         cc = dict(row=r2, extra=extra or {}, st=st2, p=p2, g=g2_, why=why, keep=keep2, lcd=lc2,
                   trans=pd.DataFrame(rows) if rows else vet._transits("__none__"))
+        if diagnostic is not None:
+            return dict(out, diagnostic=diagnostic(cc))
         if np.isfinite(g2._num(r2.get("dlnz"))) and r2["dlnz"] >= 3 and (extra or {}).get("det_best"):
             r2.update(g2.consist_part(cc))
         sig_old, sig_new = bool(r2.get("sig_pandora")), g2.sig_pandora_v2(r2)

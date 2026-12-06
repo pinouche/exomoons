@@ -29,6 +29,11 @@ scripts/*
 !scripts/gauntlet_v2_controls.py
 !scripts/gauntlet_v2_real.py
 !scripts/gauntlet_v2_validate.py
+!scripts/kepler_crossed_grid.py
+!scripts/kepler_depth_replay.py
+!scripts/kepler_paired_large.py
+!scripts/kepler_paired_prediction.py
+!scripts/kepler_paired_score.py
 results*/
 !/results_all2_rerun/
 /results_all2_rerun/*
@@ -44,3 +49,14 @@ results*/
 !/results_kepler2_rerun/v2/calibration_v2.json
 !/results_kepler2_rerun/v2/decisions_v2.json
 !/results_kepler2_rerun/v2/scorecard.json
+!/results_kepler2_rerun/v2/paired_large/
+/results_kepler2_rerun/v2/paired_large/*
+!/results_kepler2_rerun/v2/paired_large/protocol.json
+!/results_kepler2_rerun/v2/paired_large/trials.csv
+!/results_kepler2_rerun/v2/paired_large/crossed_grid/
+/results_kepler2_rerun/v2/paired_large/crossed_grid/*
+!/results_kepler2_rerun/v2/paired_large/crossed_grid/protocol.json
+!/results_kepler2_rerun/v2/paired_large/crossed_grid/trials.csv
+!/results_kepler2_rerun/v2/paired_large/depth_replay/
+/results_kepler2_rerun/v2/paired_large/depth_replay/*
+!/results_kepler2_rerun/v2/paired_large/depth_replay/results.json
