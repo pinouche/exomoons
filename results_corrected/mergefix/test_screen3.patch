@@ -1,0 +1,33 @@
+--- results_corrected/mergefix/before/code/test_screen3.py	2026-12-07 23:14:46
++++ results_corrected/code/tests/test_screen3.py	2026-12-07 23:14:59
+@@ -144,7 +144,30 @@
+         self.assertNotIn("error_gp", m)
+         self.assertEqual(screen3.part_outcome(m, "gp", self.hybrid)[0], screen3.PASS)
+ 
++    def test_merge_keeps_other_parts_fields_in_any_order(self):
++        """Merging drop1 must not erase the aligned rerun's refit without the strongest transit (its fields end in
++        _drop1), and the record must not depend on the order in which the parts are merged."""
++        res = {"aligned": {"cand_aligned": True, "dlnz_aligned": 9.5, "dlnz_aligned_drop1": 5.2,
++                           "runs_aligned_drop1": "4 5.2 6"},
++               "drop1": {"dlnz_drop1": 5.1, "runs_drop1": "4 5.1 7"},
++               "aligned_s": {"dlnz_aligned_s": 9.5},
++               "drop2": {"dlnz_drop2": 3.1}}
++        recs = []
++        for order in itertools.permutations(res):
++            m = signal()
++            for part in order:
++                m = screen3.merge(m, res[part], part)
++            self.assertEqual(m["dlnz_aligned_drop1"], 5.2)
++            self.assertEqual(m["runs_aligned_drop1"], "4 5.2 6")
++            self.assertEqual(screen3.part_outcome(m, "aligned", self.hybrid), (screen3.PASS, ""))
++            recs.append(m)
++        self.assertTrue(all(r == recs[0] for r in recs))
++        # a rerun of a part still replaces that part's own old fields
++        m = screen3.merge(recs[0], {"dlnz_drop1": 2.0}, "drop1")
++        self.assertNotIn("runs_drop1", m)
++        self.assertEqual(m["dlnz_aligned_drop1"], 5.2)
+ 
++
+ class SimulatedPool:
+     """A process pool with `workers` running slots and a random completion order among running jobs: cancel()
+     succeeds only on queued jobs (as in concurrent.futures)."""

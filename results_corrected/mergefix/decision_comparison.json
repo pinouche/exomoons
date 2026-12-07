@@ -1,0 +1,135 @@
+{
+ "calibration_identical": true,
+ "frozen_rules_identical": true,
+ "chosen_frozen": "v2dec",
+ "chosen_fixed": "v2dec",
+ "choice_at_bounds_frozen": [
+  "v2dec"
+ ],
+ "choice_at_bounds_fixed": [
+  "v2dec"
+ ],
+ "determinate_fixed": true,
+ "table_changes": [
+  {
+   "config": "v1",
+   "field": "kepler_moons_kept",
+   "frozen": 7,
+   "fixed": 13
+  },
+  {
+   "config": "v1",
+   "field": "kepler_moons_unresolved",
+   "frozen": 7,
+   "fixed": 1
+  },
+  {
+   "config": "v1",
+   "field": "moons_kept",
+   "frozen": 32,
+   "fixed": 39
+  },
+  {
+   "config": "v1",
+   "field": "moons_retention",
+   "frozen": 0.0862533693,
+   "fixed": 0.1051212938
+  },
+  {
+   "config": "v1",
+   "field": "moons_retention_ci95_host",
+   "frozen": [
+    0.0397523215,
+    0.1362525276
+   ],
+   "fixed": [
+    0.0523492038,
+    0.1644917006
+   ]
+  },
+  {
+   "config": "v1",
+   "field": "tess_moons_kept",
+   "frozen": 25,
+   "fixed": 26
+  },
+  {
+   "config": "v1",
+   "field": "tess_moons_unresolved",
+   "frozen": 1,
+   "fixed": 0
+  },
+  {
+   "config": "hybrid",
+   "field": "kepler_moons_kept",
+   "frozen": 7,
+   "fixed": 13
+  },
+  {
+   "config": "hybrid",
+   "field": "kepler_moons_unresolved",
+   "frozen": 7,
+   "fixed": 1
+  },
+  {
+   "config": "hybrid",
+   "field": "moons_kept",
+   "frozen": 31,
+   "fixed": 38
+  },
+  {
+   "config": "hybrid",
+   "field": "moons_retention",
+   "frozen": 0.0835579515,
+   "fixed": 0.102425876
+  },
+  {
+   "config": "hybrid",
+   "field": "moons_retention_ci95_host",
+   "frozen": [
+    0.0391644909,
+    0.1381150794
+   ],
+   "fixed": [
+    0.0510738973,
+    0.1644933033
+   ]
+  },
+  {
+   "config": "hybrid",
+   "field": "tess_moons_kept",
+   "frozen": 24,
+   "fixed": 25
+  },
+  {
+   "config": "hybrid",
+   "field": "tess_moons_unresolved",
+   "frozen": 1,
+   "fixed": 0
+  },
+  {
+   "config": "v2dec",
+   "field": "moons_minus_v1_bounds",
+   "frozen": [
+    21,
+    30
+   ],
+   "fixed": [
+    21,
+    23
+   ]
+  },
+  {
+   "config": "v2dec",
+   "field": "moons_open_kepler",
+   "frozen": 7.0,
+   "fixed": 1.0
+  },
+  {
+   "config": "v2dec",
+   "field": "moons_open_tess",
+   "frozen": 1.0,
+   "fixed": 0.0
+  }
+ ]
+}

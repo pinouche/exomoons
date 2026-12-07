@@ -60,3 +60,25 @@ results*/
 !/results_kepler2_rerun/v2/paired_large/depth_replay/
 /results_kepler2_rerun/v2/paired_large/depth_replay/*
 !/results_kepler2_rerun/v2/paired_large/depth_replay/results.json
+# results_corrected: version only the merge-fix record and the Kepler-359 d full screen (small files)
+!/results_corrected/
+/results_corrected/*
+!/results_corrected/COMMANDS.md
+!/results_corrected/mergefix/
+/results_corrected/mergefix/*
+!/results_corrected/mergefix/README.md
+!/results_corrected/mergefix/screen3_merge.patch
+!/results_corrected/mergefix/test_screen3.patch
+!/results_corrected/mergefix/decision_replay.py
+!/results_corrected/mergefix/decision_comparison.json
+!/results_corrected/mergefix/table_changes.csv
+!/results_corrected/kepler/
+/results_corrected/kepler/*
+!/results_corrected/kepler/k359d/
+/results_corrected/kepler/k359d/*
+!/results_corrected/kepler/k359d/k359d_report.py
+!/results_corrected/kepler/k359d/report.json
+!/results_corrected/kepler/cases/
+/results_corrected/kepler/cases/*
+!/results_corrected/kepler/cases/full_k359d.csv
+!/results_corrected/kepler/cases/full_k359d_results.csv

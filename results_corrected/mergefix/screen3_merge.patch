@@ -1,0 +1,16 @@
+--- results_corrected/mergefix/before/code/screen3.py	2026-12-07 23:14:46
++++ results_corrected/code/src/exomoons/screen3.py	2026-12-07 23:15:03
+@@ -529,9 +529,10 @@
+     """A rerun result merged into a record, with the explicit marker (so that an empty result reads 'not applicable'
+     and not 'missing') and the part removed from the cancelled list."""
+     m = dict(m)
+-    for k in [k for k in m if k.endswith(f"_{part}") and k.split("_")[0] in
+-              ("dlnz", "cand", "error", "note", "untestable", "runs", "warn", "ran")]:
+-        m.pop(k)
++    # exactly this part's own fields: a suffix match would also drop other parts' fields that end in _<part>
++    # (merging drop1 erased dlnz_aligned_drop1 / runs_aligned_drop1; fixed 2026-12-07, results_corrected/mergefix)
++    for prefix in ("dlnz", "cand", "error", "note", "untestable", "runs", "warn", "ran"):
++        m.pop(f"{prefix}_{part}", None)
+     if part == "aligned":
+         for k in ("dlnz_aligned_drop1", "aligned_drop1_note", "runs_aligned_drop1"):
+             m.pop(k, None)

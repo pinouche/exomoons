@@ -1,0 +1,925 @@
+{
+ "pid": "KOI-2092.03",
+ "pl_name": "Kepler-359 d",
+ "missing_parts": [],
+ "first_look": {
+  "dlnz": 8.356168769845908,
+  "dlnz_err": 0.7560672397526501,
+  "jk_passed": true,
+  "jk_dchi2": 45.175849091812054,
+  "jk_dchi2_wo_top": 36.685438451839794,
+  "jk_top_share": 0.18794136271167758,
+  "det_warnings": "planet + moon: 29 % of the posterior of a_bary at the upper edge of its prior [30.0675, 187.922]: the prior excludes values the data prefer; widen it (the Bayes factor is unreliable otherwise) | planet + moon: 14 % of the posterior of r_planet at the lower edge of its prior [0.0154956, 0.0464867]: the prior excludes values the data prefer; widen it (the Bayes factor is unreliable otherwise) | planet + moon: 40 % of the posterior of r_moon at the upper edge of its prior (0.02169): a moon at its size / mass limit typically repairs a misfit of the planet-only model (prior on a_bary, transit-shape or timing changes), not a moon",
+  "reproduces_frozen_screen": true
+ },
+ "quick_flags": [],
+ "gauntlet": {
+  "first_look": {
+   "obs": 45.175849091812054,
+   "exp": 23.81512806792099,
+   "top_epoch": -8,
+   "obs_top": 8.490410639972259,
+   "obs_rest": 36.685438451839794,
+   "exp_rest": 20.37719780482393,
+   "testable": true,
+   "E_MIN": 9.0,
+   "z_rest": 1.547205838100021,
+   "Z_REST_MIN": -1.7373537746188343,
+   "z_pass": true,
+   "p_group": 0.031079635455400326,
+   "P_GROUP_MIN": 0.031068240897040814,
+   "group_pass": true,
+   "p_epoch": 0.36409955648129483,
+   "P_EPOCH_MIN": 0.02788019068542695,
+   "epoch_pass": true,
+   "verdict_all_switches": "pass",
+   "epochs": "-8:8.49/3.44 -7:6.45/2.38 -6:0.53/1.06 -5:0.30/0.34 -4:-1.23/0.72 -3:0.39/1.48 -2:2.67/2.14 -1:-1.71/2.13 0:3.07/1.86 1:8.08/1.39 2:1.65/0.99 3:1.85/0.81 4:1.82/0.89 5:4.01/0.82 6:0.00/0.00 7:2.33/1.59 8:6.47/1.78",
+   "groups": "0:19.3/9.9 1:9.8/7.9 2:9.2/3.9 3:6.9/2.1"
+  },
+  "bump": {
+   "ratio": 0.008034422962272565,
+   "BUMP_MAX": 0.17767990711277712,
+   "passes": true,
+   "dchi2": 0.362961879283415,
+   "moon_dchi2": 45.175849091812054,
+   "dt_t14": 1.4516014654829597
+  },
+  "aligned_s": {
+   "obs": 46.53880211634575,
+   "exp": 20.01761310995625,
+   "top_epoch": -8,
+   "obs_top": 9.9888107741917,
+   "obs_rest": 36.54999134215405,
+   "exp_rest": 16.838543270339077,
+   "testable": true,
+   "E_MIN": 9.0,
+   "z_rest": 2.059378666329837,
+   "Z_REST_MIN": -1.7373537746188343,
+   "z_pass": true,
+   "p_group": 0.004035240131219323,
+   "P_GROUP_MIN": 0.031068240897040814,
+   "group_pass": false,
+   "p_epoch": 0.04941907505549207,
+   "P_EPOCH_MIN": 0.02788019068542695,
+   "epoch_pass": true,
+   "verdict_all_switches": "reject",
+   "epochs": "-8:9.99/3.18 -7:7.98/2.92 -6:0.32/1.01 -5:1.12/0.17 -4:-2.07/0.75 -3:0.53/1.36 -2:2.13/1.81 -1:-0.97/1.68 0:3.50/1.38 1:7.24/0.98 2:1.32/0.61 3:0.75/0.44 4:1.56/0.48 5:2.72/0.61 6:0.00/0.00 7:2.17/1.33 8:8.23/1.29",
+   "groups": "0:22.0/9.4 1:10.5/6.2 2:8.9/2.7 3:5.2/1.7"
+  },
+  "cap": {
+   "obs": 52.874480741496434,
+   "exp": 52.44244026578866,
+   "top_epoch": 8,
+   "obs_top": 16.21135502997,
+   "obs_rest": 36.66312571152643,
+   "exp_rest": 44.786415853736145,
+   "testable": true,
+   "E_MIN": 9.0,
+   "z_rest": -0.5204920727949783,
+   "Z_REST_MIN": -1.7373537746188343,
+   "z_pass": true,
+   "p_group": 0.3876860097403374,
+   "P_GROUP_MIN": 0.031068240897040814,
+   "group_pass": true,
+   "p_epoch": 0.012882041897764596,
+   "P_EPOCH_MIN": 0.02788019068542695,
+   "epoch_pass": false,
+   "verdict_all_switches": "reject",
+   "epochs": "-8:8.08/5.22 -7:13.57/4.61 -6:-7.10/3.46 -5:-0.55/2.49 -4:-5.62/2.11 -3:5.40/2.18 -2:2.73/2.02 -1:-5.77/2.03 0:4.96/2.41 1:9.89/3.04 2:4.87/2.59 3:2.11/2.23 4:1.32/2.17 5:5.05/2.51 6:0.00/0.00 7:-2.27/5.73 8:16.21/7.66",
+   "groups": "0:29.6/20.3 1:8.2/17.4 2:10.8/9.6 3:4.3/5.1"
+  }
+ },
+ "parts": [
+  {
+   "part": "wide",
+   "dlnz": 8.392312154547824,
+   "runs": "7.44 7.94 8.39 9.04 9.43",
+   "cand": true,
+   "error": null,
+   "note": null,
+   "minutes": 2.5866653362909955,
+   "dlnz_frozen_screen": 8.392312154547824,
+   "outcome_v1": "pass | ",
+   "outcome_hybrid": "pass | ",
+   "outcome_union": "pass | ",
+   "outcome_v2dec": "pass | ",
+   "outcome_all_on": "pass | "
+  },
+  {
+   "part": "drop2",
+   "dlnz": 3.1160547887670873,
+   "runs": "2.34 3.09 3.12 3.17 3.70",
+   "cand": null,
+   "error": null,
+   "note": null,
+   "minutes": 2.334503666559855,
+   "dlnz_frozen_screen": 3.1160547887670873,
+   "outcome_v1": "pass | ",
+   "outcome_hybrid": "pass | ",
+   "outcome_union": "pass | ",
+   "outcome_v2dec": "off",
+   "outcome_all_on": "pass | "
+  },
+  {
+   "part": "drop1",
+   "dlnz": 5.140165278063307,
+   "runs": "3.07 4.37 5.14 5.76 7.06",
+   "cand": null,
+   "error": null,
+   "note": null,
+   "minutes": 2.5017885168393454,
+   "dlnz_frozen_screen": 5.140165278063307,
+   "outcome_v1": "pass | ",
+   "outcome_hybrid": "pass | ",
+   "outcome_union": "pass | ",
+   "outcome_v2dec": "off",
+   "outcome_all_on": "pass | "
+  },
+  {
+   "part": "aligned",
+   "dlnz": 9.547086668648433,
+   "runs": null,
+   "cand": true,
+   "error": null,
+   "note": null,
+   "minutes": 2.6713465650876365,
+   "dlnz_frozen_screen": 9.547086668648433,
+   "dlnz_aligned_drop1": 5.194673545640683,
+   "runs_aligned_drop1": "3.95 4.33 5.19 5.31 5.33",
+   "aligned_drop1_note": null,
+   "frozen_screen_aligned_drop1": 5.194673545640683,
+   "outcome_v1": "pass | ",
+   "outcome_hybrid": "pass | ",
+   "outcome_union": "pass | ",
+   "outcome_v2dec": "off",
+   "outcome_all_on": "pass | "
+  },
+  {
+   "part": "aligned_s",
+   "dlnz": 9.547086668648433,
+   "runs": null,
+   "cand": null,
+   "error": null,
+   "note": null,
+   "minutes": 0.14776511987050375,
+   "dlnz_frozen_screen": null,
+   "align_model": "none",
+   "align_n": 0,
+   "align_tau_min": null,
+   "align_shrink_med": null,
+   "align_smooth_rms_min": null,
+   "outcome_v1": "off",
+   "outcome_hybrid": "off",
+   "outcome_union": "pass | ",
+   "outcome_v2dec": "pass | ",
+   "outcome_all_on": "reject | aligned moon evidence inconsistent across transits"
+  },
+  {
+   "part": "cap",
+   "dlnz": 8.701802731749394,
+   "runs": null,
+   "cand": null,
+   "error": null,
+   "note": null,
+   "minutes": 0.47980801661809286,
+   "dlnz_frozen_screen": null,
+   "cap_ln_prior_mass": -0.30303939477282305,
+   "outcome_v1": "off",
+   "outcome_hybrid": "off",
+   "outcome_union": "off",
+   "outcome_v2dec": "off",
+   "outcome_all_on": "pass | "
+  },
+  {
+   "part": "depth",
+   "dlnz": 4.048702170319075,
+   "runs": "3.23 3.72 4.05 6.90 7.21",
+   "cand": false,
+   "error": null,
+   "note": null,
+   "minutes": 3.2252615054448444,
+   "dlnz_frozen_screen": 4.048702170319075,
+   "outcome_v1": "reject | Pandora signal gone with a free transit depth per sector",
+   "outcome_hybrid": "reject | Pandora signal gone with a free transit depth per sector",
+   "outcome_union": "reject | Pandora signal gone with a free transit depth per sector",
+   "outcome_v2dec": "reject | Pandora signal gone with a free transit depth per sector",
+   "outcome_all_on": "reject | Pandora signal gone with a free transit depth per sector"
+  },
+  {
+   "part": "gp",
+   "dlnz": 6.439549924576568,
+   "runs": null,
+   "cand": true,
+   "error": null,
+   "note": null,
+   "minutes": 0.6502403815587362,
+   "dlnz_frozen_screen": 6.439549924576568,
+   "outcome_v1": "pass | ",
+   "outcome_hybrid": "pass | ",
+   "outcome_union": "pass | ",
+   "outcome_v2dec": "pass | ",
+   "outcome_all_on": "pass | "
+  },
+  {
+   "part": "w3",
+   "dlnz": 8.396358267417327,
+   "runs": null,
+   "cand": true,
+   "error": null,
+   "note": null,
+   "minutes": 0.19624425172805787,
+   "dlnz_frozen_screen": 8.396358267417327,
+   "outcome_v1": "pass | ",
+   "outcome_hybrid": "pass | ",
+   "outcome_union": "pass | ",
+   "outcome_v2dec": "pass | ",
+   "outcome_all_on": "pass | "
+  },
+  {
+   "part": "w6",
+   "dlnz": 5.753135360253168,
+   "runs": "3.01 5.29 5.75 6.18 7.40",
+   "cand": true,
+   "error": null,
+   "note": null,
+   "minutes": 3.2046783645947774,
+   "dlnz_frozen_screen": 5.753135360253168,
+   "outcome_v1": "pass | ",
+   "outcome_hybrid": "pass | ",
+   "outcome_union": "pass | ",
+   "outcome_v2dec": "pass | ",
+   "outcome_all_on": "pass | "
+  },
+  {
+   "part": "cosine",
+   "dlnz": 8.867240731098832,
+   "runs": "5.53 6.78 8.87 10.68 11.34",
+   "cand": true,
+   "error": null,
+   "note": null,
+   "minutes": 3.120853586991628,
+   "dlnz_frozen_screen": 8.867240731098832,
+   "outcome_v1": "pass | ",
+   "outcome_hybrid": "pass | ",
+   "outcome_union": "pass | ",
+   "outcome_v2dec": "pass | ",
+   "outcome_all_on": "pass | "
+  },
+  {
+   "part": "sap",
+   "dlnz": 7.88600434955373,
+   "runs": null,
+   "cand": true,
+   "error": null,
+   "note": null,
+   "minutes": 0.1706226865450541,
+   "dlnz_frozen_screen": 7.88600434955373,
+   "outcome_v1": "pass | ",
+   "outcome_hybrid": "pass | ",
+   "outcome_union": "pass | ",
+   "outcome_v2dec": "pass | ",
+   "outcome_all_on": "pass | "
+  },
+  {
+   "part": "seed3",
+   "dlnz": 8.409584841236494,
+   "runs": null,
+   "cand": true,
+   "error": null,
+   "note": null,
+   "minutes": 0.17268275022506713,
+   "dlnz_frozen_screen": 8.409584841236494,
+   "outcome_v1": "pass | ",
+   "outcome_hybrid": "pass | ",
+   "outcome_union": "pass | ",
+   "outcome_v2dec": "pass | ",
+   "outcome_all_on": "pass | "
+  },
+  {
+   "part": "seed2",
+   "dlnz": 9.465782611580437,
+   "runs": null,
+   "cand": true,
+   "error": null,
+   "note": null,
+   "minutes": 0.2831920464833578,
+   "dlnz_frozen_screen": 9.465782611580437,
+   "outcome_v1": "pass | ",
+   "outcome_hybrid": "pass | ",
+   "outcome_union": "pass | ",
+   "outcome_v2dec": "pass | ",
+   "outcome_all_on": "pass | "
+  },
+  {
+   "part": "wing",
+   "dlnz": -0.07966297327641314,
+   "runs": "-0.67 -0.46 -0.08 -0.08 0.43",
+   "cand": false,
+   "error": null,
+   "note": null,
+   "minutes": 1.2606272498766582,
+   "dlnz_frozen_screen": -0.0796629732764131,
+   "outcome_v1": "pass | no moon evidence outside the transit",
+   "outcome_hybrid": "pass | no moon evidence outside the transit",
+   "outcome_union": "pass | no moon evidence outside the transit",
+   "outcome_v2dec": "pass | no moon evidence outside the transit",
+   "outcome_all_on": "pass | no moon evidence outside the transit"
+  }
+ ],
+ "verdicts": {
+  "v1": {
+   "status": "rejected",
+   "rejected": [
+    "Pandora signal gone with a free transit depth per sector"
+   ],
+   "unresolved": [],
+   "untestable": [],
+   "cautions": [],
+   "outcomes": {
+    "wide": "pass",
+    "drop2": "pass",
+    "drop1": "pass",
+    "aligned": "pass",
+    "depth": "reject",
+    "gp": "pass",
+    "w3": "pass",
+    "w6": "pass",
+    "cosine": "pass",
+    "sap": "pass",
+    "seed3": "pass",
+    "seed2": "pass",
+    "wing": "fail"
+   },
+   "channels": {
+    "sig_pandora_jk": true,
+    "sig_pandora_gate": true,
+    "sig_pandora": true,
+    "pandora_seen": true,
+    "gate_unmeasured": false,
+    "sig_ttv": false,
+    "sig_tdv": false,
+    "sig_ose": false,
+    "n_channels": 1
+   }
+  },
+  "hybrid": {
+   "status": "rejected",
+   "rejected": [
+    "Pandora signal gone with a free transit depth per sector"
+   ],
+   "unresolved": [],
+   "untestable": [],
+   "cautions": [],
+   "outcomes": {
+    "wide": "pass",
+    "drop2": "pass",
+    "drop1": "pass",
+    "aligned": "pass",
+    "depth": "reject",
+    "gp": "pass",
+    "w3": "pass",
+    "w6": "pass",
+    "cosine": "pass",
+    "sap": "pass",
+    "seed3": "pass",
+    "seed2": "pass",
+    "wing": "fail"
+   },
+   "channels": {
+    "sig_pandora_jk": true,
+    "sig_pandora_gate": true,
+    "sig_pandora": true,
+    "pandora_seen": true,
+    "gate_unmeasured": false,
+    "sig_ttv": false,
+    "sig_tdv": false,
+    "sig_ose": false,
+    "n_channels": 1
+   }
+  },
+  "union": {
+   "status": "rejected",
+   "rejected": [
+    "Pandora signal gone with a free transit depth per sector"
+   ],
+   "unresolved": [],
+   "untestable": [],
+   "cautions": [],
+   "outcomes": {
+    "wide": "pass",
+    "drop2": "pass",
+    "drop1": "pass",
+    "aligned": "pass",
+    "aligned_s": "pass",
+    "depth": "reject",
+    "gp": "pass",
+    "w3": "pass",
+    "w6": "pass",
+    "cosine": "pass",
+    "sap": "pass",
+    "seed3": "pass",
+    "seed2": "pass",
+    "wing": "fail"
+   },
+   "channels": {
+    "sig_pandora_jk": true,
+    "sig_pandora_gate": true,
+    "sig_pandora": true,
+    "pandora_seen": true,
+    "gate_unmeasured": false,
+    "sig_ttv": false,
+    "sig_tdv": false,
+    "sig_ose": false,
+    "n_channels": 1
+   }
+  },
+  "v2dec": {
+   "status": "rejected",
+   "rejected": [
+    "Pandora signal gone with a free transit depth per sector"
+   ],
+   "unresolved": [],
+   "untestable": [],
+   "cautions": [],
+   "outcomes": {
+    "wide": "pass",
+    "aligned_s": "pass",
+    "depth": "reject",
+    "gp": "pass",
+    "w3": "pass",
+    "w6": "pass",
+    "cosine": "pass",
+    "sap": "pass",
+    "seed3": "pass",
+    "seed2": "pass",
+    "wing": "fail"
+   },
+   "channels": {
+    "sig_pandora_jk": true,
+    "sig_pandora_gate": true,
+    "sig_pandora": true,
+    "pandora_seen": true,
+    "gate_unmeasured": false,
+    "sig_ttv": false,
+    "sig_tdv": false,
+    "sig_ose": false,
+    "n_channels": 1
+   }
+  },
+  "all_on": {
+   "status": "rejected",
+   "rejected": [
+    "aligned moon evidence inconsistent across transits",
+    "Pandora signal gone with a free transit depth per sector"
+   ],
+   "unresolved": [],
+   "untestable": [],
+   "cautions": [],
+   "outcomes": {
+    "wide": "pass",
+    "drop2": "pass",
+    "drop1": "pass",
+    "aligned": "pass",
+    "aligned_s": "reject",
+    "cap": "pass",
+    "depth": "reject",
+    "gp": "pass",
+    "w3": "pass",
+    "w6": "pass",
+    "cosine": "pass",
+    "sap": "pass",
+    "seed3": "pass",
+    "seed2": "pass",
+    "wing": "fail"
+   },
+   "channels": {
+    "sig_pandora_jk": true,
+    "sig_pandora_gate": true,
+    "sig_pandora": true,
+    "pandora_seen": true,
+    "gate_unmeasured": false,
+    "sig_ttv": false,
+    "sig_tdv": false,
+    "sig_ose": false,
+    "n_channels": 1
+   }
+  }
+ },
+ "frozen_screen_verdicts": {
+  "v1": {
+   "status": "rejected",
+   "rejected": [
+    "Pandora signal gone with a free transit depth per sector"
+   ],
+   "unresolved": []
+  },
+  "hybrid": {
+   "status": "rejected",
+   "rejected": [
+    "Pandora signal gone with a free transit depth per sector"
+   ],
+   "unresolved": []
+  },
+  "union": {
+   "status": "rejected",
+   "rejected": [
+    "Pandora signal gone with a free transit depth per sector"
+   ],
+   "unresolved": [
+    "aligned_s missing"
+   ]
+  },
+  "v2dec": {
+   "status": "rejected",
+   "rejected": [
+    "Pandora signal gone with a free transit depth per sector"
+   ],
+   "unresolved": [
+    "aligned_s missing"
+   ]
+  },
+  "all_on": {
+   "status": "rejected",
+   "rejected": [
+    "Pandora signal gone with a free transit depth per sector"
+   ],
+   "unresolved": [
+    "aligned_s missing",
+    "cap missing"
+   ]
+  }
+ },
+ "rules": {
+  "v1": {
+   "name": "v1",
+   "detector": "jackknife",
+   "gate": {
+    "z": false,
+    "group": false,
+    "epoch": true
+   },
+   "parts": {
+    "wide": "required",
+    "depth": "required",
+    "gp": "required",
+    "w3": "required",
+    "w6": "required",
+    "cosine": "required",
+    "sap": "required",
+    "seed3": "required",
+    "seed2": "required",
+    "wing": "diagnostic",
+    "drop2": "required",
+    "drop1": "required",
+    "aligned": "required"
+   },
+   "aligned_drop1_min": 2.8,
+   "aligned_s_consistency": false,
+   "consistency_untestable": false,
+   "bump": false,
+   "ttv_context_rejects": true,
+   "calibration": {
+    "kepler": {
+     "BUMP_MAX": 0.17767990711277712,
+     "EXP_MIN_TERM": 0.1,
+     "E_MIN": 9.0,
+     "GROUP_SCALE": 1.0,
+     "K_EPOCH": 0.0,
+     "K_GROUP": 0.0,
+     "P_EPOCH_MIN": 0.02788019068542695,
+     "P_GROUP_MIN": 0.031068240897040814,
+     "S2_EPOCH": 1.3614912258344025,
+     "S2_GROUP": 0.7767275007119585,
+     "Z_REST_MIN": -1.7373537746188343
+    },
+    "tess": {
+     "BUMP_MAX": 0.3092082897434908,
+     "EXP_MIN_TERM": 0.1,
+     "E_MIN": 9.0,
+     "GROUP_SCALE": 1.0,
+     "K_EPOCH": 0.0,
+     "K_GROUP": 0.0,
+     "P_EPOCH_MIN": 0.00041727663161580215,
+     "P_GROUP_MIN": 0.00024910845890126584,
+     "S2_EPOCH": 1.7301989105880629,
+     "S2_GROUP": 1.3200877347580129,
+     "Z_REST_MIN": -1.21539305372933
+    }
+   },
+   "order": [
+    "wide",
+    "drop2",
+    "drop1",
+    "aligned",
+    "aligned_s",
+    "cap",
+    "depth",
+    "gp",
+    "w3",
+    "w6",
+    "cosine",
+    "sap",
+    "seed3",
+    "seed2",
+    "wing"
+   ]
+  },
+  "hybrid": {
+   "name": "hybrid",
+   "detector": "gate",
+   "gate": {
+    "z": false,
+    "group": false,
+    "epoch": true
+   },
+   "parts": {
+    "wide": "required",
+    "depth": "required",
+    "gp": "required",
+    "w3": "required",
+    "w6": "required",
+    "cosine": "required",
+    "sap": "required",
+    "seed3": "required",
+    "seed2": "required",
+    "wing": "diagnostic",
+    "drop2": "required",
+    "drop1": "required",
+    "aligned": "required"
+   },
+   "aligned_drop1_min": 2.8,
+   "aligned_s_consistency": false,
+   "consistency_untestable": true,
+   "bump": false,
+   "ttv_context_rejects": true,
+   "calibration": {
+    "kepler": {
+     "BUMP_MAX": 0.17767990711277712,
+     "EXP_MIN_TERM": 0.1,
+     "E_MIN": 9.0,
+     "GROUP_SCALE": 1.0,
+     "K_EPOCH": 0.0,
+     "K_GROUP": 0.0,
+     "P_EPOCH_MIN": 0.02788019068542695,
+     "P_GROUP_MIN": 0.031068240897040814,
+     "S2_EPOCH": 1.3614912258344025,
+     "S2_GROUP": 0.7767275007119585,
+     "Z_REST_MIN": -1.7373537746188343
+    },
+    "tess": {
+     "BUMP_MAX": 0.3092082897434908,
+     "EXP_MIN_TERM": 0.1,
+     "E_MIN": 9.0,
+     "GROUP_SCALE": 1.0,
+     "K_EPOCH": 0.0,
+     "K_GROUP": 0.0,
+     "P_EPOCH_MIN": 0.00041727663161580215,
+     "P_GROUP_MIN": 0.00024910845890126584,
+     "S2_EPOCH": 1.7301989105880629,
+     "S2_GROUP": 1.3200877347580129,
+     "Z_REST_MIN": -1.21539305372933
+    }
+   },
+   "order": [
+    "wide",
+    "drop2",
+    "drop1",
+    "aligned",
+    "aligned_s",
+    "cap",
+    "depth",
+    "gp",
+    "w3",
+    "w6",
+    "cosine",
+    "sap",
+    "seed3",
+    "seed2",
+    "wing"
+   ]
+  },
+  "union": {
+   "name": "union",
+   "detector": "gate",
+   "gate": {
+    "z": false,
+    "group": false,
+    "epoch": true
+   },
+   "parts": {
+    "wide": "required",
+    "depth": "required",
+    "gp": "required",
+    "w3": "required",
+    "w6": "required",
+    "cosine": "required",
+    "sap": "required",
+    "seed3": "required",
+    "seed2": "required",
+    "wing": "diagnostic",
+    "drop2": "required",
+    "drop1": "required",
+    "aligned": "required",
+    "aligned_s": "required"
+   },
+   "aligned_drop1_min": 2.8,
+   "aligned_s_consistency": false,
+   "consistency_untestable": true,
+   "bump": false,
+   "ttv_context_rejects": true,
+   "calibration": {
+    "kepler": {
+     "BUMP_MAX": 0.17767990711277712,
+     "EXP_MIN_TERM": 0.1,
+     "E_MIN": 9.0,
+     "GROUP_SCALE": 1.0,
+     "K_EPOCH": 0.0,
+     "K_GROUP": 0.0,
+     "P_EPOCH_MIN": 0.02788019068542695,
+     "P_GROUP_MIN": 0.031068240897040814,
+     "S2_EPOCH": 1.3614912258344025,
+     "S2_GROUP": 0.7767275007119585,
+     "Z_REST_MIN": -1.7373537746188343
+    },
+    "tess": {
+     "BUMP_MAX": 0.3092082897434908,
+     "EXP_MIN_TERM": 0.1,
+     "E_MIN": 9.0,
+     "GROUP_SCALE": 1.0,
+     "K_EPOCH": 0.0,
+     "K_GROUP": 0.0,
+     "P_EPOCH_MIN": 0.00041727663161580215,
+     "P_GROUP_MIN": 0.00024910845890126584,
+     "S2_EPOCH": 1.7301989105880629,
+     "S2_GROUP": 1.3200877347580129,
+     "Z_REST_MIN": -1.21539305372933
+    }
+   },
+   "order": [
+    "wide",
+    "drop2",
+    "drop1",
+    "aligned",
+    "aligned_s",
+    "cap",
+    "depth",
+    "gp",
+    "w3",
+    "w6",
+    "cosine",
+    "sap",
+    "seed3",
+    "seed2",
+    "wing"
+   ]
+  },
+  "v2dec": {
+   "name": "v2dec",
+   "detector": "gate",
+   "gate": {
+    "epoch": true,
+    "group": false,
+    "z": false
+   },
+   "parts": {
+    "aligned_s": "required",
+    "cosine": "required",
+    "depth": "required",
+    "gp": "required",
+    "sap": "required",
+    "seed2": "required",
+    "seed3": "required",
+    "w3": "required",
+    "w6": "required",
+    "wide": "required",
+    "wing": "diagnostic"
+   },
+   "aligned_drop1_min": 2.8,
+   "aligned_s_consistency": false,
+   "consistency_untestable": true,
+   "bump": false,
+   "ttv_context_rejects": true,
+   "calibration": {
+    "kepler": {
+     "BUMP_MAX": 0.17767990711277712,
+     "EXP_MIN_TERM": 0.1,
+     "E_MIN": 9.0,
+     "GROUP_SCALE": 1.0,
+     "K_EPOCH": 0.0,
+     "K_GROUP": 0.0,
+     "P_EPOCH_MIN": 0.02788019068542695,
+     "P_GROUP_MIN": 0.031068240897040814,
+     "S2_EPOCH": 1.3614912258344025,
+     "S2_GROUP": 0.7767275007119585,
+     "Z_REST_MIN": -1.7373537746188343
+    },
+    "tess": {
+     "BUMP_MAX": 0.3092082897434908,
+     "EXP_MIN_TERM": 0.1,
+     "E_MIN": 9.0,
+     "GROUP_SCALE": 1.0,
+     "K_EPOCH": 0.0,
+     "K_GROUP": 0.0,
+     "P_EPOCH_MIN": 0.00041727663161580215,
+     "P_GROUP_MIN": 0.00024910845890126584,
+     "S2_EPOCH": 1.7301989105880629,
+     "S2_GROUP": 1.3200877347580129,
+     "Z_REST_MIN": -1.21539305372933
+    }
+   },
+   "order": [
+    "wide",
+    "drop2",
+    "drop1",
+    "aligned",
+    "aligned_s",
+    "cap",
+    "depth",
+    "gp",
+    "w3",
+    "w6",
+    "cosine",
+    "sap",
+    "seed3",
+    "seed2",
+    "wing"
+   ]
+  },
+  "all_on": {
+   "name": "all_on",
+   "detector": "gate",
+   "gate": {
+    "z": true,
+    "group": true,
+    "epoch": true
+   },
+   "parts": {
+    "wide": "required",
+    "depth": "required",
+    "gp": "required",
+    "w3": "required",
+    "w6": "required",
+    "cosine": "required",
+    "sap": "required",
+    "seed3": "required",
+    "seed2": "required",
+    "wing": "diagnostic",
+    "drop2": "required",
+    "drop1": "required",
+    "aligned": "required",
+    "aligned_s": "required",
+    "cap": "required"
+   },
+   "aligned_drop1_min": 2.8,
+   "aligned_s_consistency": true,
+   "consistency_untestable": true,
+   "bump": true,
+   "ttv_context_rejects": true,
+   "calibration": {
+    "kepler": {
+     "BUMP_MAX": 0.17767990711277712,
+     "EXP_MIN_TERM": 0.1,
+     "E_MIN": 9.0,
+     "GROUP_SCALE": 1.0,
+     "K_EPOCH": 0.0,
+     "K_GROUP": 0.0,
+     "P_EPOCH_MIN": 0.02788019068542695,
+     "P_GROUP_MIN": 0.031068240897040814,
+     "S2_EPOCH": 1.3614912258344025,
+     "S2_GROUP": 0.7767275007119585,
+     "Z_REST_MIN": -1.7373537746188343
+    },
+    "tess": {
+     "BUMP_MAX": 0.3092082897434908,
+     "EXP_MIN_TERM": 0.1,
+     "E_MIN": 9.0,
+     "GROUP_SCALE": 1.0,
+     "K_EPOCH": 0.0,
+     "K_GROUP": 0.0,
+     "P_EPOCH_MIN": 0.00041727663161580215,
+     "P_GROUP_MIN": 0.00024910845890126584,
+     "S2_EPOCH": 1.7301989105880629,
+     "S2_GROUP": 1.3200877347580129,
+     "Z_REST_MIN": -1.21539305372933
+    }
+   },
+   "order": [
+    "wide",
+    "drop2",
+    "drop1",
+    "aligned",
+    "aligned_s",
+    "cap",
+    "depth",
+    "gp",
+    "w3",
+    "w6",
+    "cosine",
+    "sap",
+    "seed3",
+    "seed2",
+    "wing"
+   ]
+  }
+ }
+}
