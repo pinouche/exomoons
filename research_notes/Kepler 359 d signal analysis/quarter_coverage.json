@@ -1,0 +1,355 @@
+{
+  "4": {
+    "fit_epochs": [
+      -8,
+      -7
+    ],
+    "in_transit_cadences": {
+      "-8": 6,
+      "-7": 6
+    },
+    "crowd": 0.9991,
+    "epoch_depth": [
+      {
+        "delta_ppm": 762.9937763728001,
+        "err_ppm": 431.89987446609996,
+        "good": false,
+        "epoch": -8
+      },
+      {
+        "delta_ppm": 250.26922454110002,
+        "err_ppm": 364.807452243,
+        "good": false,
+        "epoch": -7
+      }
+    ]
+  },
+  "5": {
+    "fit_epochs": [
+      -6
+    ],
+    "in_transit_cadences": {
+      "-6": 7
+    },
+    "crowd": 0.999,
+    "epoch_depth": [
+      {
+        "delta_ppm": 1268.8851373,
+        "err_ppm": 332.7138458027,
+        "good": false,
+        "epoch": -6
+      }
+    ]
+  },
+  "6": {
+    "fit_epochs": [
+      -5
+    ],
+    "in_transit_cadences": {
+      "-5": 7
+    },
+    "crowd": 0.9971,
+    "epoch_depth": [
+      {
+        "delta_ppm": 743.6532934367,
+        "err_ppm": 294.82501742240004,
+        "good": false,
+        "epoch": -5
+      }
+    ]
+  },
+  "7": {
+    "fit_epochs": [
+      -4
+    ],
+    "in_transit_cadences": {
+      "-4": 7
+    },
+    "crowd": 0.9992,
+    "epoch_depth": [
+      {
+        "delta_ppm": 1528.105365075,
+        "err_ppm": 395.16941175290003,
+        "good": false,
+        "epoch": -4
+      }
+    ]
+  },
+  "8": {
+    "fit_epochs": [
+      -3
+    ],
+    "in_transit_cadences": {
+      "-3": 7
+    },
+    "crowd": 0.9991,
+    "epoch_depth": [
+      {
+        "delta_ppm": 926.8960640636,
+        "err_ppm": 641.0754234329,
+        "good": false,
+        "epoch": -3
+      }
+    ]
+  },
+  "9": {
+    "fit_epochs": [
+      -2,
+      -1
+    ],
+    "in_transit_cadences": {
+      "-2": 7,
+      "-1": 7
+    },
+    "crowd": 0.9989,
+    "epoch_depth": [
+      {
+        "delta_ppm": 1756.1464626691,
+        "err_ppm": 619.7927421845001,
+        "good": false,
+        "epoch": -2
+      },
+      {
+        "delta_ppm": 629.7014313505999,
+        "err_ppm": 329.5093380776,
+        "good": false,
+        "epoch": -1
+      }
+    ]
+  },
+  "10": {
+    "fit_epochs": [
+      0
+    ],
+    "in_transit_cadences": {
+      "0": 7
+    },
+    "crowd": 0.9971,
+    "epoch_depth": [
+      {
+        "delta_ppm": 1132.6619473058001,
+        "err_ppm": 404.7527213999,
+        "good": false,
+        "epoch": 0
+      }
+    ]
+  },
+  "11": {
+    "fit_epochs": [
+      1
+    ],
+    "in_transit_cadences": {
+      "1": 7
+    },
+    "crowd": 0.9935,
+    "epoch_depth": [
+      {
+        "delta_ppm": 1545.8914379521,
+        "err_ppm": 315.8378826862,
+        "good": false,
+        "epoch": 1
+      }
+    ]
+  },
+  "12": {
+    "fit_epochs": [
+      2
+    ],
+    "in_transit_cadences": {
+      "2": 7
+    },
+    "crowd": 0.999,
+    "epoch_depth": [
+      {
+        "delta_ppm": 1319.4405149276,
+        "err_ppm": 392.36843699,
+        "good": false,
+        "epoch": 2
+      }
+    ]
+  },
+  "13": {
+    "fit_epochs": [
+      3
+    ],
+    "in_transit_cadences": {
+      "3": 7
+    },
+    "crowd": 0.9989,
+    "epoch_depth": [
+      {
+        "delta_ppm": 1216.4732524008998,
+        "err_ppm": 362.9344703713,
+        "good": false,
+        "epoch": 3
+      }
+    ]
+  },
+  "14": {
+    "fit_epochs": [
+      4,
+      5
+    ],
+    "in_transit_cadences": {
+      "4": 6,
+      "5": 7
+    },
+    "crowd": 0.9971,
+    "epoch_depth": [
+      {
+        "delta_ppm": 1284.0312290039,
+        "err_ppm": 300.9076097885,
+        "good": false,
+        "epoch": 4
+      },
+      {
+        "delta_ppm": 1572.7080327866,
+        "err_ppm": 317.21552859549996,
+        "good": false,
+        "epoch": 5
+      }
+    ]
+  },
+  "15": {
+    "fit_epochs": [
+      6
+    ],
+    "in_transit_cadences": {},
+    "crowd": 0.9992
+  },
+  "16": {
+    "fit_epochs": [
+      7
+    ],
+    "in_transit_cadences": {
+      "7": 7
+    },
+    "crowd": 0.9972,
+    "epoch_depth": [
+      {
+        "delta_ppm": 1088.030830312,
+        "err_ppm": 286.45472959800003,
+        "good": false,
+        "epoch": 7
+      }
+    ]
+  },
+  "17": {
+    "fit_epochs": [
+      8
+    ],
+    "in_transit_cadences": {
+      "8": 7
+    },
+    "crowd": 0.9989,
+    "epoch_depth": [
+      {
+        "delta_ppm": 1993.1707327113,
+        "err_ppm": 350.0510998369,
+        "good": true,
+        "epoch": 8
+      }
+    ]
+  },
+  "q4_headers": {
+    "QUARTER": 4,
+    "SEASON": 2,
+    "MODULE": 18,
+    "OUTPUT": 3,
+    "CHANNEL": 63,
+    "CROWDSAP": 0.9991,
+    "FLFRCSAP": 0.7285
+  },
+  "q4_quality": {
+    "-8": {
+      "flags": [
+        0,
+        128,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "default_masked": 0
+    },
+    "-7": {
+      "flags": [
+        0,
+        0,
+        0,
+        0,
+        128,
+        0
+      ],
+      "default_masked": 0
+    }
+  },
+  "q4_without_cosmic_ray_flags": [
+    {
+      "epoch": -8,
+      "sector": 4,
+      "depth": -0.00029923277414628676,
+      "depth_err": 0.0003243759116906846
+    },
+    {
+      "epoch": -7,
+      "sector": 4,
+      "depth": -7.84267006287485e-05,
+      "depth_err": 0.0004092081273438637
+    }
+  ],
+  "planet_comparison": {
+    "Kepler-359 c": {
+      "Q4": {
+        "count": 2,
+        "mean_ppm": 1513.0931359222895,
+        "err_ppm": 211.96539652663333
+      },
+      "later": {
+        "count": 18,
+        "mean_ppm": 1608.6493100868645,
+        "err_ppm": 70.06079369230552
+      },
+      "same_channel_later": {
+        "count": 4,
+        "mean_ppm": 1375.1479612022222,
+        "err_ppm": 152.41580832138354
+      }
+    },
+    "Kepler-359 b": {
+      "Q4": {
+        "count": 2,
+        "mean_ppm": 1202.0341854321696,
+        "err_ppm": 237.53345394945654
+      },
+      "later": {
+        "count": 38,
+        "mean_ppm": 1065.0290871293062,
+        "err_ppm": 44.91587871100998
+      },
+      "same_channel_later": {
+        "count": 7,
+        "mean_ppm": 904.9485631274841,
+        "err_ppm": 110.62895609904626
+      }
+    },
+    "Kepler-359 d": {
+      "Q4": {
+        "count": 2,
+        "mean_ppm": -241.71993654632632,
+        "err_ppm": 243.35269492882802
+      },
+      "later": {
+        "count": 14,
+        "mean_ppm": 893.6442585394011,
+        "err_ppm": 87.1101377935651
+      },
+      "same_channel_later": {
+        "count": 3,
+        "mean_ppm": 734.9908023852732,
+        "err_ppm": 198.21572332990297
+      }
+    }
+  }
+}

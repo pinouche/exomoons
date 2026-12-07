@@ -1,0 +1,57 @@
+# Timing diagnostics in the corrected Kepler screen
+
+## What do the frozen timing diagnostics establish?
+
+### Takeaway
+
+The corrected screen kept Kepler-324 d but could not perform its own timing-removal test. A sinusoid search in windows tied to the rigid ephemeris also used a timing amplitude range too narrow for this system.
+
+### Cited Findings
+
+- The exact user row is the named-target summary in the corrected report. The corresponding machine-readable row reports first-look ln B 3.1620485, drop-one ln B 2.4372891, drop-two ln B 1.3853667, aligned ln B 5.0969694, and no timing-removal Bayes factor. The written assessment treats planet–planet TTVs as unmeasured and calls the timing removal unavailable. [Named-target wording](../../results_corrected/report/text.json#L10) · [Candidate data](../../results_corrected/report/candidates.csv#L7) · [Written assessment](../../results_corrected/report/annotations.json#L75)
+- All five “measured” and five “smooth” timing removal jobs failed before sampling with `LinAlgError: Singular matrix`. The loader accepts only per-transit measurements with `good=True`, a finite `Tc` and positive uncertainty. Exactly one input meets those conditions, epoch −15. Its timing uncertainty is 0.014501 d (20.88 min). The design matrix with a constant and epoch has rank 1, so its 2×2 normal matrix is singular in either mode, even before a quadratic is attempted. The page labels this result “no timed transits” because that is the annotations override. [Failed attempts](../../results_corrected/kepler/detime/KOI-1831.03.csv#L2) · [Timing fit and filter](../../results_corrected/code/scripts/c3_detime.py#L33) · [Sole qualifying survey epoch](../../results_kepler2_rerun/search/KOI-1831.03/transits.csv#L6) · [Page override](../../results_corrected/code/scripts/c3_page.py#L54)
+- The separate `c3_ttvphot` check freezes the geometry and ephemeris of the saved planet-only fit, keeps its unwarped photometric windows, and scans one sinusoid in time with amplitudes up to 90 min in 3-min steps, 16 phases and a period grid including each sibling’s 2:1 and 3:2 beat periods. It uses no epoch timings from the literature and reports a fixed-template χ² comparison. The largest sinusoidal improvement is Δχ² = 7.967 at 51 min and 4.0515 planetary orbits (about 139 d). At c–d’s 3:2 beat it gives Δχ² = 5.241 (52.3143 transit cycles, about 1,790 d with that test’s fitted periods). The stored moon fit gives Δχ² = 49.687 in those same 29 nominal windows. [Implementation](../../results_corrected/code/scripts/c3_ttvphot.py#L29) · [Logged result](../../results_corrected/kepler/ttvphot.csv#L2)
+- Holczer et al. provide 28 published timings for this planet, of which 25 have neither outlier nor overlap flags. On the survey’s line the center offset at epoch +5 is −214.9 ± 20 min and seven unflagged centers are more than 7.2 h from the fitted line. Ofir et al. measures c and d’s dynamical masses from a simplified photodynamical model. [Holczer et al. Table 3](https://vizier.cfa.harvard.edu/viz-bin/asu-tsv?-source=J%2FApJS%2F225%2F9%2Ftable3&KOI=1831.03&-out.max=unlimited) · [Holczer et al. paper](https://doi.org/10.3847/0067-0049/225/1/9) · [Epoch mapping and independent reductions](../Kepler%20324%20d%20exomoon/epochs.md#what-happens-when-the-planet-model-uses-the-known-timing-variation) · [Ofir et al. section IV.2.13](https://arxiv.org/html/2410.11401v1#S4.SS2.SSS13)
+- The corrected campaign finds zero triggers in 24 strictly periodic and 24 transit-matched planet-only controls (0/48 combined, exact 95% upper endpoint 7.40% in the reported binomial calculation). Its transit-matched control copies timing and duration only where the local transit fits are good, which here is one epoch. The independent-transit search found no other instrument’s transits in the multi-instrument data products. [Target control counts](../../results_corrected/kepler/controls_summary.csv#L5) · [Transit matching](../../results_corrected/code/scripts/planet_only_fpr.py#L82) · [Independent-photometry outcome](../../results_corrected/kepler/independent_predictions.csv#L4)
+
+### Inferences
+
+- The “no timed transits” cell means insufficient accepted timings **in the local timing extractor**. It does not characterize the literature or establish low TTV amplitudes.
+- A 90-min sinusoid superposed on the frozen survey ephemeris cannot move the +5 transit to its published center. Neither can it recover cadences outside the original windows. Its poor fit has no bearing on whether a different baseline or the measured c–d perturbation erases the moon-model preference.
+- Matching one survey epoch’s timing and duration in controls does not recreate a coherent TTV pattern across the mission. The controls constrain the tested noise and injection mechanisms.
+
+### Gaps
+
+- The original frozen timing diagnostics give no converged timing-removal Bayes factor for this target and no comparison with a prior-informed c–d dynamical ephemeris.
+
+## What happens when published timings recover the failed test?
+
+### Takeaway
+
+With the frozen survey code and the same 651 original flux samples, full-mass ln B falls from +7.05 to +7.54 to values between −0.83 and +1.19 depending on the external timing prescription. Even a beat ephemeris which predicts each epoch from the other published timings leaves evidence below the trigger in all three seeds.
+
+### Cited Findings
+
+- **Timing inputs.** Parse the 25 unflagged Holczer Table 3 rows for 1831.03. Set local epoch e = N − 20. The measured center in BJD − 2457000 is T(e) = tn − 2100 + (O−C)/1440, with tn tabulated as BJD − 2454900 and the O−C and uncertainty both in minutes. Form the original centers L(e) = T0ref + P e using the frozen likelihood T0ref and global survey P = 34.20896396587337 d. Fit weights are 1/σ(e)² in days. For the quadratic prescription fit T(e) − L(e) = a + b e + c e² to all 25 timings. For the beat use Pbeat = 1/|3/Pc − 2/Pd| = 1768.13 d from Pd = 34.205785079 d and Pc = 51.8098276 d (local catalog values). Set φ(e) = 2π e Pd/Pbeat. For each epoch e, fit T(i) − L(i) = a + b i + u sin φ(i) + v cos φ(i) to the 24 rows with i ≠ e by weighted least squares. Then set Tpred(e) = L(e) + a + b e + u sin φ(e) + v cos φ(e) using that epoch’s fold. Thus neither the phase nor amplitude is chosen from the held-out epoch’s center. Timing RMS errors on the 25 rows are 366.87 min around the original line, 58.50 min around the in-sample quadratic and 65.96 min for beat leave-one-out. These are unweighted RMS about predictions, unlike the survey’s robust scatter about a different line. [Holczer Table 3](https://vizier.cfa.harvard.edu/viz-bin/asu-tsv?-source=J%2FApJS%2F225%2F9%2Ftable3&KOI=1831.03&-out.max=unlimited) · [Catalog periods](../../results_kepler2_rerun/planets.csv#L4395) · [Fitted period](../../results_kepler2_rerun/search/KOI-1831.03/summary.json#L30)
+- **Matched-likelihood replay.** Under the frozen code in `results_corrected/code/{src,scripts}` and `EXOMOONS_RUN=kepler2_rerun`, `EXOMOONS_GAUNTLET=v1`, build `c=vet._context("KOI-1831.03")` and `like,_,priors,_,T0ref=gauntlet2.window_likelihood(c)`. Select the 651 of 717 original exposures with `round((cadence_times(like)-T0ref)/P)` among the 25 unflagged epochs. Rebuild `window_likelihood` with that fixed selection and `time_map(t) = t − (Tpred(e) − L(e))` on each epoch, leaving unused epochs unchanged. For the original or measured prescriptions take Tpred = L or T. The arrays for data and inverse variance were checked to match the same selected arrays in the original likelihood exactly. All comparisons use the same frozen full-mass prior, five-subcadence exposure integration, `pandoramoon.detect(like, priors, recall=0.95, threads=1, seed=seed)` and seeds 1, 2 and 3. The first two rows below exactly reproduce the earlier audit. The latter two are fresh runs. [Frozen likelihood](../../results_corrected/code/src/exomoons/gauntlet2.py#L169) · [Frozen likelihood and priors](../../results_corrected/code/src/exomoons/search.py#L235) · [Prior paired replay and provenance](../Kepler%20324%20d%20exomoon/pipeline.md#does-a-true-timing-correction-change-the-bayesian-comparison)
+
+  | Timing prescription | ln B, seeds 1 / 2 / 3 | Δχ², seeds 1 / 2 / 3 |
+  | --- | ---: | ---: |
+  | Original timing on subset | 7.050 / 7.146 / 7.540 | 49.801 / 50.221 / 45.556 |
+  | Measured Holczer centers | −0.589 / −0.827 / −0.725 | 1.985 / 0.570 / −0.183 |
+  | Quadratic fit to Holczer centers | 1.186 / 0.122 / 0.150 | 14.998 / 7.470 / 11.263 |
+  | c–d beat, leave-one-out Holczer fit | 0.763 / 0.833 / 1.190 | 2.294 / 9.426 / 7.037 |
+
+  The returned ln B numerical uncertainty ranges from 0.58 to 0.81. The small negative measured Δχ² at seed 3 reflects the returned approximate optima and has no physical significance. The full 717-cadence search's +3.16 is distinct from the fixed subset’s +7.05 to +7.54.
+
+- **Recovery through the corrected script.** Without changing any frozen files, replace `c3_detime.oc_model` in memory with the same 25 timings. First fit their weighted linear ephemeris. Return the centers, the offset between each center/prediction and that new linear ephemeris, and the linear ephemeris parameters. Measured uses the 25 raw timing centers, smooth uses quadratic fits, and beat uses the same leave-one-out scheme. A fourth mode uses zero shifts but the same new linear initialization. Run the existing `c3_detime.job` with seeds 1–3. It smoothly interpolates offsets, updates the period and epoch seed, refits the global transit and reselects/detrends Pandora windows while retaining the original sibling/quality masks. All the jobs complete, and none yields `det_candidate=True`. The four ln B arrays are unwarped **1.535 / 2.842 / 1.793**, measured **−0.484 / 0.392 / −0.642**, quadratic **0.477 / 0.599 / 1.842**, and beat leave-one-out **2.404 / 2.201 / 2.530**. [Frozen job](../../results_corrected/code/scripts/c3_detime.py#L51) · [Frozen main search settings](../../results_corrected/code/src/exomoons/search.py#L331)
+
+### Inferences
+
+- The same-flux test isolates the role of the linear timing assumption. The matched controls condition on timing tracks rather than marginalizing their uncertainty. The leave-one-out beat test avoids the most immediate same-epoch timing reuse and exposes how a c–d motivated timing frequency can account for the original preference. It still draws on the same mission’s data across epochs and is not a joint photodynamical evidence ratio.
+- The recovered `c3_detime` route changes preprocessing and period/epoch initialization. Its “unwarped” score is already below the threshold after the initialization change, so the exact numeric change in those reruns does not isolate a timing effect. The 651-point replay is the appropriate paired comparison.
+- A near-massless moon prior had ln B +0.14 to +0.57 on the same 651 Holczer-aligned exposures in the previous audit. This also offers little evidence specifically for a moon’s occultation after known timing is accounted for. [Earlier near-massless replay](../Kepler%20324%20d%20exomoon/pipeline.md#does-a-true-timing-correction-change-the-bayesian-comparison)
+
+### Gaps
+
+- These runs do not integrate a dynamically stable satellite together with the four known planets or infer a satellite detection upper limit. The original-window comparison clips some transits. The alternate recovered workflow uses the early clipping and sibling masks of the search and also lacks a joint multi-planet model.

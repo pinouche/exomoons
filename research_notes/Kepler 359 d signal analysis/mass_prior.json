@@ -1,0 +1,128 @@
+{
+  "standard": {
+    "ln_bayes_factor": 6.063854626251043,
+    "ln_bayes_factor_error": 0.7258218750895548,
+    "candidate": true,
+    "jackknife": {
+      "epochs": [
+        -8,
+        -7,
+        -6,
+        -5,
+        -4,
+        -3,
+        -2,
+        -1,
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "dchi2_epochs": [
+        0.3287173059935484,
+        0.4939412622190923,
+        5.406356362888191,
+        -1.8268252575511643,
+        6.901974384806223,
+        -3.9121562187766257,
+        1.3513129824482353,
+        -0.6949095441022143,
+        -1.1007134764511535,
+        8.057424985470773,
+        4.026196626313828,
+        5.682452337882019,
+        -0.6052449826160153,
+        -0.8148324334197836,
+        0.0,
+        -0.9868953300099803,
+        13.229475304518033
+      ],
+      "dchi2": 35.536274309613006,
+      "top_epoch": 8,
+      "top_share": 0.37228087528971193,
+      "dchi2_without_top": 22.306799005094973,
+      "passed": true,
+      "jack_min": 18.0
+    },
+    "host_mass_prior_earth": [
+      6.1575680092284735,
+      18.47270402768542
+    ],
+    "moon_mass_prior_upper_earth": 6.1575680092284735,
+    "host_fit_mass_earth": 11.979364531004954,
+    "moon_fit_mass_earth": 5.416108275106481,
+    "moon_fit_radius_earth": 0.660085809633576,
+    "moon_fit_period_d": 12.680162931504867,
+    "warnings": [
+      "planet only: 11 % of the posterior of a_bary at the upper edge of its prior [30.0675, 187.922]: the prior excludes values the data prefer; widen it (the Bayes factor is unreliable otherwise)"
+    ]
+  },
+  "lower_mass_range": {
+    "ln_bayes_factor": 3.3354804053158205,
+    "ln_bayes_factor_error": 0.7117802044111199,
+    "candidate": true,
+    "jackknife": {
+      "epochs": [
+        -8,
+        -7,
+        -6,
+        -5,
+        -4,
+        -3,
+        -2,
+        -1,
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "dchi2_epochs": [
+        -0.05221889672525587,
+        0.19910879735487977,
+        1.9288628077975112,
+        0.23049534853824638,
+        -4.152454305772998,
+        4.758363005227109,
+        4.473772838677391,
+        0.1452707772941647,
+        1.84629215769527,
+        11.355017050602893,
+        1.6638444294210912,
+        4.876719568785291,
+        -1.6344513267124157,
+        2.9900029805571187,
+        0.0,
+        -1.9561422141521017,
+        4.435350388641149
+      ],
+      "dchi2": 31.107833407229343,
+      "top_epoch": 1,
+      "top_share": 0.3650211476304238,
+      "dchi2_without_top": 19.75281635662645,
+      "passed": true,
+      "jack_min": 18.0
+    },
+    "host_mass_prior_earth": [
+      1.0,
+      7.74
+    ],
+    "moon_mass_prior_upper_earth": 3.87,
+    "host_fit_mass_earth": 4.892238808003069,
+    "moon_fit_mass_earth": 3.53879007262737,
+    "moon_fit_radius_earth": 1.5165029306485278,
+    "moon_fit_period_d": 11.366284752858588,
+    "warnings": [
+      "planet only: 11 % of the posterior of a_bary at the upper edge of its prior [30.0675, 187.922]: the prior excludes values the data prefer; widen it (the Bayes factor is unreliable otherwise)"
+    ]
+  }
+}
