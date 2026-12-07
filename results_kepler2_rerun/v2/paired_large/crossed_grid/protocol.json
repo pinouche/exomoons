@@ -1,0 +1,464 @@
+{
+  "code": "code:e535084281765005",
+  "switches": {
+    "z": false,
+    "group": false,
+    "epoch": true,
+    "bump": false,
+    "aligned_s": true,
+    "als_cons": false,
+    "cap": false
+  },
+  "cells": [
+    [
+      [
+        "KOI-375.01",
+        2,
+        0.25,
+        731000,
+        {
+          "ecc_cat": 0.92,
+          "ttv_flag": 0.0
+        },
+        true
+      ],
+      0
+    ],
+    [
+      [
+        "KOI-375.01",
+        2,
+        0.45,
+        731000,
+        {
+          "ecc_cat": 0.92,
+          "ttv_flag": 0.0
+        },
+        true
+      ],
+      null
+    ],
+    [
+      [
+        "KOI-375.01",
+        3,
+        0.25,
+        731000,
+        {
+          "ecc_cat": 0.92,
+          "ttv_flag": 0.0
+        },
+        true
+      ],
+      null
+    ],
+    [
+      [
+        "KOI-375.01",
+        3,
+        0.45,
+        731000,
+        {
+          "ecc_cat": 0.92,
+          "ttv_flag": 0.0
+        },
+        true
+      ],
+      null
+    ],
+    [
+      [
+        "KOI-375.01",
+        2,
+        0.25,
+        731001,
+        {
+          "ecc_cat": 0.92,
+          "ttv_flag": 0.0
+        },
+        true
+      ],
+      null
+    ],
+    [
+      [
+        "KOI-375.01",
+        2,
+        0.45,
+        731001,
+        {
+          "ecc_cat": 0.92,
+          "ttv_flag": 0.0
+        },
+        true
+      ],
+      null
+    ],
+    [
+      [
+        "KOI-375.01",
+        3,
+        0.25,
+        731001,
+        {
+          "ecc_cat": 0.92,
+          "ttv_flag": 0.0
+        },
+        true
+      ],
+      null
+    ],
+    [
+      [
+        "KOI-375.01",
+        3,
+        0.45,
+        731001,
+        {
+          "ecc_cat": 0.92,
+          "ttv_flag": 0.0
+        },
+        true
+      ],
+      1
+    ],
+    [
+      [
+        "KOI-3901.01",
+        2,
+        0.25,
+        731010,
+        {
+          "ecc_cat": 0.0,
+          "ttv_flag": 1.0
+        },
+        true
+      ],
+      6
+    ],
+    [
+      [
+        "KOI-3901.01",
+        2,
+        0.45,
+        731010,
+        {
+          "ecc_cat": 0.0,
+          "ttv_flag": 1.0
+        },
+        true
+      ],
+      null
+    ],
+    [
+      [
+        "KOI-3901.01",
+        3,
+        0.25,
+        731010,
+        {
+          "ecc_cat": 0.0,
+          "ttv_flag": 1.0
+        },
+        true
+      ],
+      null
+    ],
+    [
+      [
+        "KOI-3901.01",
+        3,
+        0.45,
+        731010,
+        {
+          "ecc_cat": 0.0,
+          "ttv_flag": 1.0
+        },
+        true
+      ],
+      null
+    ],
+    [
+      [
+        "KOI-3901.01",
+        2,
+        0.25,
+        731011,
+        {
+          "ecc_cat": 0.0,
+          "ttv_flag": 1.0
+        },
+        true
+      ],
+      null
+    ],
+    [
+      [
+        "KOI-3901.01",
+        2,
+        0.45,
+        731011,
+        {
+          "ecc_cat": 0.0,
+          "ttv_flag": 1.0
+        },
+        true
+      ],
+      null
+    ],
+    [
+      [
+        "KOI-3901.01",
+        3,
+        0.25,
+        731011,
+        {
+          "ecc_cat": 0.0,
+          "ttv_flag": 1.0
+        },
+        true
+      ],
+      null
+    ],
+    [
+      [
+        "KOI-3901.01",
+        3,
+        0.45,
+        731011,
+        {
+          "ecc_cat": 0.0,
+          "ttv_flag": 1.0
+        },
+        true
+      ],
+      7
+    ],
+    [
+      [
+        "KOI-881.02",
+        2,
+        0.25,
+        731020,
+        {
+          "ecc_cat": 0.0,
+          "ttv_flag": 0.0
+        },
+        true
+      ],
+      12
+    ],
+    [
+      [
+        "KOI-881.02",
+        2,
+        0.45,
+        731020,
+        {
+          "ecc_cat": 0.0,
+          "ttv_flag": 0.0
+        },
+        true
+      ],
+      null
+    ],
+    [
+      [
+        "KOI-881.02",
+        3,
+        0.25,
+        731020,
+        {
+          "ecc_cat": 0.0,
+          "ttv_flag": 0.0
+        },
+        true
+      ],
+      null
+    ],
+    [
+      [
+        "KOI-881.02",
+        3,
+        0.45,
+        731020,
+        {
+          "ecc_cat": 0.0,
+          "ttv_flag": 0.0
+        },
+        true
+      ],
+      null
+    ],
+    [
+      [
+        "KOI-881.02",
+        2,
+        0.25,
+        731021,
+        {
+          "ecc_cat": 0.0,
+          "ttv_flag": 0.0
+        },
+        true
+      ],
+      null
+    ],
+    [
+      [
+        "KOI-881.02",
+        2,
+        0.45,
+        731021,
+        {
+          "ecc_cat": 0.0,
+          "ttv_flag": 0.0
+        },
+        true
+      ],
+      null
+    ],
+    [
+      [
+        "KOI-881.02",
+        3,
+        0.25,
+        731021,
+        {
+          "ecc_cat": 0.0,
+          "ttv_flag": 0.0
+        },
+        true
+      ],
+      null
+    ],
+    [
+      [
+        "KOI-881.02",
+        3,
+        0.45,
+        731021,
+        {
+          "ecc_cat": 0.0,
+          "ttv_flag": 0.0
+        },
+        true
+      ],
+      13
+    ],
+    [
+      [
+        "KOI-1888.01",
+        2,
+        0.25,
+        731030,
+        {
+          "ecc_cat": 0.0,
+          "ttv_flag": 0.0
+        },
+        true
+      ],
+      18
+    ],
+    [
+      [
+        "KOI-1888.01",
+        2,
+        0.45,
+        731030,
+        {
+          "ecc_cat": 0.0,
+          "ttv_flag": 0.0
+        },
+        true
+      ],
+      null
+    ],
+    [
+      [
+        "KOI-1888.01",
+        3,
+        0.25,
+        731030,
+        {
+          "ecc_cat": 0.0,
+          "ttv_flag": 0.0
+        },
+        true
+      ],
+      null
+    ],
+    [
+      [
+        "KOI-1888.01",
+        3,
+        0.45,
+        731030,
+        {
+          "ecc_cat": 0.0,
+          "ttv_flag": 0.0
+        },
+        true
+      ],
+      null
+    ],
+    [
+      [
+        "KOI-1888.01",
+        2,
+        0.25,
+        731031,
+        {
+          "ecc_cat": 0.0,
+          "ttv_flag": 0.0
+        },
+        true
+      ],
+      null
+    ],
+    [
+      [
+        "KOI-1888.01",
+        2,
+        0.45,
+        731031,
+        {
+          "ecc_cat": 0.0,
+          "ttv_flag": 0.0
+        },
+        true
+      ],
+      null
+    ],
+    [
+      [
+        "KOI-1888.01",
+        3,
+        0.25,
+        731031,
+        {
+          "ecc_cat": 0.0,
+          "ttv_flag": 0.0
+        },
+        true
+      ],
+      null
+    ],
+    [
+      [
+        "KOI-1888.01",
+        3,
+        0.45,
+        731031,
+        {
+          "ecc_cat": 0.0,
+          "ttv_flag": 0.0
+        },
+        true
+      ],
+      19
+    ]
+  ],
+  "endpoint": "Both batteries at ln B >= 3 for Pandora. Report empirical null rates and compare at common zero observed null passes using conservative score thresholds. Orbit diagnostic: fitted period within 10 percent of injected period (strict, alias-sensitive).",
+  "controls": "Reuse original pilot controls"
+}

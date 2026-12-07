@@ -1,0 +1,335 @@
+{
+  "code": "code:e535084281765005",
+  "switches": {
+    "z": false,
+    "group": false,
+    "epoch": true,
+    "bump": false,
+    "aligned_s": true,
+    "als_cons": false,
+    "cap": false
+  },
+  "trials": [
+    [
+      "moon",
+      [
+        "KOI-375.01",
+        2,
+        0.25,
+        731000,
+        {
+          "ecc_cat": 0.92,
+          "ttv_flag": 0.0
+        },
+        true
+      ]
+    ],
+    [
+      "moon",
+      [
+        "KOI-375.01",
+        3,
+        0.45,
+        731001,
+        {
+          "ecc_cat": 0.92,
+          "ttv_flag": 0.0
+        },
+        true
+      ]
+    ],
+    [
+      "control",
+      [
+        "KOI-375.01",
+        188.18550893053717,
+        731000,
+        "constant",
+        {
+          "ecc_cat": 0.92,
+          "ttv_flag": 0.0
+        }
+      ]
+    ],
+    [
+      "control",
+      [
+        "KOI-375.01",
+        188.18550893053717,
+        731000,
+        "transit",
+        {
+          "ecc_cat": 0.92,
+          "ttv_flag": 0.0
+        }
+      ]
+    ],
+    [
+      "control",
+      [
+        "KOI-375.01",
+        535.8969389692181,
+        731001,
+        "constant",
+        {
+          "ecc_cat": 0.92,
+          "ttv_flag": 0.0
+        }
+      ]
+    ],
+    [
+      "control",
+      [
+        "KOI-375.01",
+        535.8969389692181,
+        731001,
+        "transit",
+        {
+          "ecc_cat": 0.92,
+          "ttv_flag": 0.0
+        }
+      ]
+    ],
+    [
+      "moon",
+      [
+        "KOI-3901.01",
+        2,
+        0.25,
+        731010,
+        {
+          "ecc_cat": 0.0,
+          "ttv_flag": 1.0
+        },
+        true
+      ]
+    ],
+    [
+      "moon",
+      [
+        "KOI-3901.01",
+        3,
+        0.45,
+        731011,
+        {
+          "ecc_cat": 0.0,
+          "ttv_flag": 1.0
+        },
+        true
+      ]
+    ],
+    [
+      "control",
+      [
+        "KOI-3901.01",
+        38.04629624568261,
+        731000,
+        "constant",
+        {
+          "ecc_cat": 0.0,
+          "ttv_flag": 1.0
+        }
+      ]
+    ],
+    [
+      "control",
+      [
+        "KOI-3901.01",
+        38.04629624568261,
+        731000,
+        "transit",
+        {
+          "ecc_cat": 0.0,
+          "ttv_flag": 1.0
+        }
+      ]
+    ],
+    [
+      "control",
+      [
+        "KOI-3901.01",
+        104.50751030375284,
+        731001,
+        "constant",
+        {
+          "ecc_cat": 0.0,
+          "ttv_flag": 1.0
+        }
+      ]
+    ],
+    [
+      "control",
+      [
+        "KOI-3901.01",
+        104.50751030375284,
+        731001,
+        "transit",
+        {
+          "ecc_cat": 0.0,
+          "ttv_flag": 1.0
+        }
+      ]
+    ],
+    [
+      "moon",
+      [
+        "KOI-881.02",
+        2,
+        0.25,
+        731020,
+        {
+          "ecc_cat": 0.0,
+          "ttv_flag": 0.0
+        },
+        true
+      ]
+    ],
+    [
+      "moon",
+      [
+        "KOI-881.02",
+        3,
+        0.45,
+        731021,
+        {
+          "ecc_cat": 0.0,
+          "ttv_flag": 0.0
+        },
+        true
+      ]
+    ],
+    [
+      "control",
+      [
+        "KOI-881.02",
+        133.55603570742952,
+        731000,
+        "constant",
+        {
+          "ecc_cat": 0.0,
+          "ttv_flag": 0.0
+        }
+      ]
+    ],
+    [
+      "control",
+      [
+        "KOI-881.02",
+        133.55603570742952,
+        731000,
+        "transit",
+        {
+          "ecc_cat": 0.0,
+          "ttv_flag": 0.0
+        }
+      ]
+    ],
+    [
+      "control",
+      [
+        "KOI-881.02",
+        142.9027372228819,
+        731001,
+        "constant",
+        {
+          "ecc_cat": 0.0,
+          "ttv_flag": 0.0
+        }
+      ]
+    ],
+    [
+      "control",
+      [
+        "KOI-881.02",
+        142.9027372228819,
+        731001,
+        "transit",
+        {
+          "ecc_cat": 0.0,
+          "ttv_flag": 0.0
+        }
+      ]
+    ],
+    [
+      "moon",
+      [
+        "KOI-1888.01",
+        2,
+        0.25,
+        731030,
+        {
+          "ecc_cat": 0.0,
+          "ttv_flag": 0.0
+        },
+        true
+      ]
+    ],
+    [
+      "moon",
+      [
+        "KOI-1888.01",
+        3,
+        0.45,
+        731031,
+        {
+          "ecc_cat": 0.0,
+          "ttv_flag": 0.0
+        },
+        true
+      ]
+    ],
+    [
+      "control",
+      [
+        "KOI-1888.01",
+        74.3244207304858,
+        731000,
+        "constant",
+        {
+          "ecc_cat": 0.0,
+          "ttv_flag": 0.0
+        }
+      ]
+    ],
+    [
+      "control",
+      [
+        "KOI-1888.01",
+        74.3244207304858,
+        731000,
+        "transit",
+        {
+          "ecc_cat": 0.0,
+          "ttv_flag": 0.0
+        }
+      ]
+    ],
+    [
+      "control",
+      [
+        "KOI-1888.01",
+        61.85814413393334,
+        731001,
+        "constant",
+        {
+          "ecc_cat": 0.0,
+          "ttv_flag": 0.0
+        }
+      ]
+    ],
+    [
+      "control",
+      [
+        "KOI-1888.01",
+        61.85814413393334,
+        731001,
+        "transit",
+        {
+          "ecc_cat": 0.0,
+          "ttv_flag": 0.0
+        }
+      ]
+    ]
+  ],
+  "endpoint": "Both batteries at ln B >= 3 for Pandora. Report empirical null rates and compare at common zero observed null passes using conservative score thresholds. Orbit diagnostic: fitted period within 10 percent of injected period (strict, alias-sensitive)."
+}

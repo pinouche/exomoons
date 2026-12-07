@@ -1,0 +1,1244 @@
+[
+  {
+    "first_lnB": 3.2065338467701565,
+    "quarter_depth_lnB": 2.828391432863242,
+    "quarter_depth_candidate": false,
+    "dip_match": {
+      "first_look": {
+        "injected_dip_snr": 4.790765807933263,
+        "dip_cosine": 0.4579603087775163,
+        "phase_offsets_better": 51
+      },
+      "refit": {
+        "injected_dip_snr": 4.790765807933263,
+        "dip_cosine": 0.48543257973791293,
+        "phase_offsets_better": 42
+      }
+    },
+    "quarters": [
+      {
+        "group": "S1/1765",
+        "fixed_gain": 13.222248454448243,
+        "free_depth_gain": 13.73949272622243,
+        "gain_removed_at_fixed_orbits": -0.517244271774187,
+        "refitted_gain": 10.15571893161232,
+        "planet_depth_factor": 1.0315731414785807,
+        "refitted_planet_depth_factor": 1.0175499393140932
+      },
+      {
+        "group": "S10/1765",
+        "fixed_gain": 0.650779621602842,
+        "free_depth_gain": 0.6390235356303791,
+        "gain_removed_at_fixed_orbits": 0.011756085972462915,
+        "refitted_gain": -0.7868007040732863,
+        "planet_depth_factor": 1.0098247069893191,
+        "refitted_planet_depth_factor": 1.0058171707122165
+      },
+      {
+        "group": "S11/1765",
+        "fixed_gain": 1.5097203528652894,
+        "free_depth_gain": 1.2207844334648144,
+        "gain_removed_at_fixed_orbits": 0.288935919400475,
+        "refitted_gain": 5.7072206393324905,
+        "planet_depth_factor": 1.09643735752587,
+        "refitted_planet_depth_factor": 1.0569512308246192
+      },
+      {
+        "group": "S13/1765",
+        "fixed_gain": 1.2266312410385931,
+        "free_depth_gain": 1.1645337201331714,
+        "gain_removed_at_fixed_orbits": 0.062097520905421755,
+        "refitted_gain": -3.0609648273045806,
+        "planet_depth_factor": 1.0149942613813858,
+        "refitted_planet_depth_factor": 1.0087906496631616
+      },
+      {
+        "group": "S14/1765",
+        "fixed_gain": 2.0738772548254136,
+        "free_depth_gain": 1.945495128443378,
+        "gain_removed_at_fixed_orbits": 0.12838212638203572,
+        "refitted_gain": 2.7804887441525015,
+        "planet_depth_factor": 0.967306450781939,
+        "refitted_planet_depth_factor": 0.9406354078767649
+      },
+      {
+        "group": "S15/1765",
+        "fixed_gain": -1.5725615436739415,
+        "free_depth_gain": -1.468342426507224,
+        "gain_removed_at_fixed_orbits": -0.1042191171667175,
+        "refitted_gain": 0.8753352475888292,
+        "planet_depth_factor": 0.9956178712533067,
+        "refitted_planet_depth_factor": 0.9931535399126157
+      },
+      {
+        "group": "S17/1765",
+        "fixed_gain": 4.1066924417535215,
+        "free_depth_gain": 2.7209163323615426,
+        "gain_removed_at_fixed_orbits": 1.385776109391979,
+        "refitted_gain": 2.7319094989438186,
+        "planet_depth_factor": 0.7219566859805386,
+        "refitted_planet_depth_factor": 0.6530679149625083
+      },
+      {
+        "group": "S2/1765",
+        "fixed_gain": 1.239330775168576,
+        "free_depth_gain": 1.2337081421451046,
+        "gain_removed_at_fixed_orbits": 0.005622633023471435,
+        "refitted_gain": -0.36261552489673576,
+        "planet_depth_factor": 0.9960927961567623,
+        "refitted_planet_depth_factor": 0.9940246605436933
+      },
+      {
+        "group": "S4/1765",
+        "fixed_gain": -4.441865496156469,
+        "free_depth_gain": -4.446515913062463,
+        "gain_removed_at_fixed_orbits": 0.004650416905993993,
+        "refitted_gain": -0.5802298225947098,
+        "planet_depth_factor": 1.0024658159969986,
+        "refitted_planet_depth_factor": 1.001295180356455
+      },
+      {
+        "group": "S5/1765",
+        "fixed_gain": 1.5984213041628639,
+        "free_depth_gain": 1.515476398894453,
+        "gain_removed_at_fixed_orbits": 0.0829449052684108,
+        "refitted_gain": 2.0222832445364496,
+        "planet_depth_factor": 0.9789587421818401,
+        "refitted_planet_depth_factor": 0.963835630592111
+      },
+      {
+        "group": "S6/1765",
+        "fixed_gain": 0.9448141201893677,
+        "free_depth_gain": 0.947091859738677,
+        "gain_removed_at_fixed_orbits": -0.002277739549309321,
+        "refitted_gain": -0.8798696784493458,
+        "planet_depth_factor": 1.0004994726146605,
+        "refitted_planet_depth_factor": 0.9996929536584297
+      },
+      {
+        "group": "S9/1765",
+        "fixed_gain": 0.2829459841966208,
+        "free_depth_gain": 0.2777419920507498,
+        "gain_removed_at_fixed_orbits": 0.005203992145871028,
+        "refitted_gain": 1.6158453920470208,
+        "planet_depth_factor": 1.0018919576510774,
+        "refitted_planet_depth_factor": 1.0008663535500881
+      }
+    ],
+    "case": "KOI-1888.01_731030_2_0.25",
+    "kind": "moon",
+    "pid": "KOI-1888.01"
+  },
+  {
+    "first_lnB": 6.952541873182184,
+    "quarter_depth_lnB": 5.949261425744979,
+    "quarter_depth_candidate": false,
+    "dip_match": {
+      "first_look": {
+        "injected_dip_snr": 10.059965728062815,
+        "dip_cosine": 0.5301104749265647,
+        "phase_offsets_better": 59
+      },
+      "refit": {
+        "injected_dip_snr": 10.059965728062815,
+        "dip_cosine": 0.22870815724623425,
+        "phase_offsets_better": 84
+      }
+    },
+    "quarters": [
+      {
+        "group": "S1/1765",
+        "fixed_gain": 9.454221121545734,
+        "free_depth_gain": 9.295435811288094,
+        "gain_removed_at_fixed_orbits": 0.15878531025763998,
+        "refitted_gain": 18.025579659386374,
+        "planet_depth_factor": 1.0377991457690812,
+        "refitted_planet_depth_factor": 1.028733941753061
+      },
+      {
+        "group": "S10/1765",
+        "fixed_gain": -0.11624636864530212,
+        "free_depth_gain": -0.16230369650465803,
+        "gain_removed_at_fixed_orbits": 0.046057327859355915,
+        "refitted_gain": -0.9486405181625202,
+        "planet_depth_factor": 1.0095816390911485,
+        "refitted_planet_depth_factor": 1.0075679160470856
+      },
+      {
+        "group": "S11/1765",
+        "fixed_gain": 5.421566587306999,
+        "free_depth_gain": 5.072008528054624,
+        "gain_removed_at_fixed_orbits": 0.3495580592523746,
+        "refitted_gain": -1.9428089586209865,
+        "planet_depth_factor": 1.0791321731385886,
+        "refitted_planet_depth_factor": 1.0620872560546029
+      },
+      {
+        "group": "S13/1765",
+        "fixed_gain": -2.49280830310782,
+        "free_depth_gain": -2.502767588770233,
+        "gain_removed_at_fixed_orbits": 0.009959285662413109,
+        "refitted_gain": -0.7299477317606673,
+        "planet_depth_factor": 1.0116183918639174,
+        "refitted_planet_depth_factor": 1.009223209681989
+      },
+      {
+        "group": "S14/1765",
+        "fixed_gain": 2.5573241760206638,
+        "free_depth_gain": 2.450591747140347,
+        "gain_removed_at_fixed_orbits": 0.10673242888031664,
+        "refitted_gain": 1.954663537190278,
+        "planet_depth_factor": 0.9748319478602713,
+        "refitted_planet_depth_factor": 0.9663420912224704
+      },
+      {
+        "group": "S15/1765",
+        "fixed_gain": 0.7856185164479719,
+        "free_depth_gain": 0.7729406015420608,
+        "gain_removed_at_fixed_orbits": 0.01267791490591108,
+        "refitted_gain": 0.7350036595215457,
+        "planet_depth_factor": 0.995949739236798,
+        "refitted_planet_depth_factor": 0.9950383153253788
+      },
+      {
+        "group": "S17/1765",
+        "fixed_gain": 3.6101593195519923,
+        "free_depth_gain": 2.8828070141657403,
+        "gain_removed_at_fixed_orbits": 0.7273523053862521,
+        "refitted_gain": 1.5577174608974662,
+        "planet_depth_factor": 0.8370196345425978,
+        "refitted_planet_depth_factor": 0.7979064804857849
+      },
+      {
+        "group": "S2/1765",
+        "fixed_gain": -0.4498044503406654,
+        "free_depth_gain": -0.18009525157225426,
+        "gain_removed_at_fixed_orbits": -0.26970919876841115,
+        "refitted_gain": 2.7225839309385336,
+        "planet_depth_factor": 0.9970749295322783,
+        "refitted_planet_depth_factor": 0.9965879230601762
+      },
+      {
+        "group": "S4/1765",
+        "fixed_gain": -0.5439995512415065,
+        "free_depth_gain": -0.5488773441268435,
+        "gain_removed_at_fixed_orbits": 0.004877792885337073,
+        "refitted_gain": -0.6604093782425338,
+        "planet_depth_factor": 1.0015847298281308,
+        "refitted_planet_depth_factor": 1.001204532625749
+      },
+      {
+        "group": "S5/1765",
+        "fixed_gain": 2.0791901786806886,
+        "free_depth_gain": 1.8865661006301444,
+        "gain_removed_at_fixed_orbits": 0.19262407805054416,
+        "refitted_gain": 1.567058104266021,
+        "planet_depth_factor": 0.9524914983552092,
+        "refitted_planet_depth_factor": 0.9392595043003188
+      },
+      {
+        "group": "S6/1765",
+        "fixed_gain": -1.5480458947757438,
+        "free_depth_gain": -1.5131842068229986,
+        "gain_removed_at_fixed_orbits": -0.034861687952745246,
+        "refitted_gain": 5.745608343353659,
+        "planet_depth_factor": 1.0009431044554422,
+        "refitted_planet_depth_factor": 1.0006096183200728
+      },
+      {
+        "group": "S9/1765",
+        "fixed_gain": 1.6909493559462323,
+        "free_depth_gain": 1.687184073152082,
+        "gain_removed_at_fixed_orbits": 0.0037652827941503375,
+        "refitted_gain": -0.3336725975188912,
+        "planet_depth_factor": 1.0012540946934885,
+        "refitted_planet_depth_factor": 1.0008528181953444
+      }
+    ],
+    "case": "KOI-1888.01_731030_3_0.25",
+    "kind": "moon",
+    "pid": "KOI-1888.01"
+  },
+  {
+    "first_lnB": 5.670237008093622,
+    "quarter_depth_lnB": 5.182336759858558,
+    "quarter_depth_candidate": false,
+    "dip_match": {
+      "first_look": {
+        "injected_dip_snr": 4.712255552787915,
+        "dip_cosine": 0.5147234082365513,
+        "phase_offsets_better": 48
+      },
+      "refit": {
+        "injected_dip_snr": 4.712255552787915,
+        "dip_cosine": 0.5395274777834338,
+        "phase_offsets_better": 39
+      }
+    },
+    "quarters": [
+      {
+        "group": "S1/1765",
+        "fixed_gain": 8.940484787807895,
+        "free_depth_gain": 8.846761445124692,
+        "gain_removed_at_fixed_orbits": 0.09372334268320337,
+        "refitted_gain": 9.484293587551598,
+        "planet_depth_factor": 1.0309149648376414,
+        "refitted_planet_depth_factor": 1.01746681613612
+      },
+      {
+        "group": "S10/1765",
+        "fixed_gain": 0.16532881552709758,
+        "free_depth_gain": 0.1242064590381986,
+        "gain_removed_at_fixed_orbits": 0.041122356488898976,
+        "refitted_gain": -0.6846877886869933,
+        "planet_depth_factor": 1.0091335430897235,
+        "refitted_planet_depth_factor": 1.0052077278699183
+      },
+      {
+        "group": "S11/1765",
+        "fixed_gain": 5.895324492298983,
+        "free_depth_gain": 5.55505217140967,
+        "gain_removed_at_fixed_orbits": 0.34027232088931303,
+        "refitted_gain": 5.406227398212216,
+        "planet_depth_factor": 1.0893119391214308,
+        "refitted_planet_depth_factor": 1.0501504747224744
+      },
+      {
+        "group": "S13/1765",
+        "fixed_gain": -1.1110197493574885,
+        "free_depth_gain": -1.139562470798083,
+        "gain_removed_at_fixed_orbits": 0.028542721440594443,
+        "refitted_gain": -1.9195680686604248,
+        "planet_depth_factor": 1.0112618192891976,
+        "refitted_planet_depth_factor": 1.0064803006088743
+      },
+      {
+        "group": "S14/1765",
+        "fixed_gain": 2.181544543677212,
+        "free_depth_gain": 2.0238741570987084,
+        "gain_removed_at_fixed_orbits": 0.1576703865785034,
+        "refitted_gain": 2.7229585410118684,
+        "planet_depth_factor": 0.9563458032072325,
+        "refitted_planet_depth_factor": 0.9215378037033499
+      },
+      {
+        "group": "S15/1765",
+        "fixed_gain": 0.6872295281465978,
+        "free_depth_gain": 0.6697923395079535,
+        "gain_removed_at_fixed_orbits": 0.017437188638644296,
+        "refitted_gain": 1.1271372865705516,
+        "planet_depth_factor": 0.9944306520377332,
+        "refitted_planet_depth_factor": 0.9910048244316387
+      },
+      {
+        "group": "S17/1765",
+        "fixed_gain": 3.334965428006653,
+        "free_depth_gain": 2.0498747330032083,
+        "gain_removed_at_fixed_orbits": 1.2850906950034449,
+        "refitted_gain": 2.5844132921593896,
+        "planet_depth_factor": 0.7201147921424452,
+        "refitted_planet_depth_factor": 0.6519877332947598
+      },
+      {
+        "group": "S2/1765",
+        "fixed_gain": -0.7052635012854334,
+        "free_depth_gain": -0.5490023144314193,
+        "gain_removed_at_fixed_orbits": -0.15626118685401402,
+        "refitted_gain": -1.0180243195115466,
+        "planet_depth_factor": 0.9966374899469977,
+        "refitted_planet_depth_factor": 0.9946725076460121
+      },
+      {
+        "group": "S4/1765",
+        "fixed_gain": 0.18589530433147636,
+        "free_depth_gain": 0.17407331315648378,
+        "gain_removed_at_fixed_orbits": 0.01182199117499258,
+        "refitted_gain": -0.13488909633446156,
+        "planet_depth_factor": 1.0031265205099205,
+        "refitted_planet_depth_factor": 1.0016857700584467
+      },
+      {
+        "group": "S5/1765",
+        "fixed_gain": 1.6098587842939303,
+        "free_depth_gain": 1.5547292707903502,
+        "gain_removed_at_fixed_orbits": 0.055129513503580085,
+        "refitted_gain": 2.0678317915518143,
+        "planet_depth_factor": 0.9851669769983538,
+        "refitted_planet_depth_factor": 0.9741457222839772
+      },
+      {
+        "group": "S6/1765",
+        "fixed_gain": -1.2118180005459431,
+        "free_depth_gain": -1.1743958744096332,
+        "gain_removed_at_fixed_orbits": -0.03742212613630991,
+        "refitted_gain": -1.262559113561494,
+        "planet_depth_factor": 1.001439472949931,
+        "refitted_planet_depth_factor": 1.0004601171857952
+      },
+      {
+        "group": "S9/1765",
+        "fixed_gain": 1.7105714458645023,
+        "free_depth_gain": 1.71152609102883,
+        "gain_removed_at_fixed_orbits": -0.0009546451643276388,
+        "refitted_gain": 1.771100831574394,
+        "planet_depth_factor": 1.002529697613041,
+        "refitted_planet_depth_factor": 1.0013199287828471
+      }
+    ],
+    "case": "KOI-1888.01_731031_2_0.25",
+    "kind": "moon",
+    "pid": "KOI-1888.01"
+  },
+  {
+    "first_lnB": 3.8592623345716532,
+    "quarter_depth_lnB": 3.7114316370974194,
+    "quarter_depth_candidate": false,
+    "dip_match": {
+      "first_look": {
+        "injected_dip_snr": 4.563288244644834,
+        "dip_cosine": 0.6443077317163621,
+        "phase_offsets_better": 81
+      },
+      "refit": {
+        "injected_dip_snr": 4.563288244644834,
+        "dip_cosine": 0.49032903041571696,
+        "phase_offsets_better": 29
+      }
+    },
+    "quarters": [
+      {
+        "group": "S1/1765",
+        "fixed_gain": 3.546361719561532,
+        "free_depth_gain": 3.4728493335389317,
+        "gain_removed_at_fixed_orbits": 0.07351238602260013,
+        "refitted_gain": 13.104249584274491,
+        "planet_depth_factor": 1.0224006380548274,
+        "refitted_planet_depth_factor": 1.0268488468589458
+      },
+      {
+        "group": "S10/1765",
+        "fixed_gain": 0.717554075623571,
+        "free_depth_gain": 0.69499505090333,
+        "gain_removed_at_fixed_orbits": 0.02255902472024096,
+        "refitted_gain": -0.7912691614975103,
+        "planet_depth_factor": 1.006568702033891,
+        "refitted_planet_depth_factor": 1.006918088398561
+      },
+      {
+        "group": "S11/1765",
+        "fixed_gain": 1.5462916351159826,
+        "free_depth_gain": 1.4365128808501524,
+        "gain_removed_at_fixed_orbits": 0.10977875426583017,
+        "refitted_gain": 4.7677764656977,
+        "planet_depth_factor": 1.0399037732532768,
+        "refitted_planet_depth_factor": 1.042518109011712
+      },
+      {
+        "group": "S13/1765",
+        "fixed_gain": 1.8913376742034007,
+        "free_depth_gain": 1.8396990111489444,
+        "gain_removed_at_fixed_orbits": 0.0516386630544563,
+        "refitted_gain": -1.6096664954356612,
+        "planet_depth_factor": 1.0134610557956352,
+        "refitted_planet_depth_factor": 1.0137766880312358
+      },
+      {
+        "group": "S14/1765",
+        "fixed_gain": 1.8823533900220475,
+        "free_depth_gain": 1.785367467094277,
+        "gain_removed_at_fixed_orbits": 0.09698592292777053,
+        "refitted_gain": 1.4147506559537675,
+        "planet_depth_factor": 0.9743420679895569,
+        "refitted_planet_depth_factor": 0.9733354888132293
+      },
+      {
+        "group": "S15/1765",
+        "fixed_gain": -1.0104203358715254,
+        "free_depth_gain": -0.9612456851698354,
+        "gain_removed_at_fixed_orbits": -0.049174650701689915,
+        "refitted_gain": 0.6038089910859803,
+        "planet_depth_factor": 0.9952507131815945,
+        "refitted_planet_depth_factor": 0.9952134047084371
+      },
+      {
+        "group": "S17/1765",
+        "fixed_gain": 6.197759048861455,
+        "free_depth_gain": 4.412780223496958,
+        "gain_removed_at_fixed_orbits": 1.7849788253644965,
+        "refitted_gain": 1.5773033014503395,
+        "planet_depth_factor": 0.6752568317836364,
+        "refitted_planet_depth_factor": 0.6784044391959952
+      },
+      {
+        "group": "S2/1765",
+        "fixed_gain": 1.6195499227412238,
+        "free_depth_gain": 1.6093139219228192,
+        "gain_removed_at_fixed_orbits": 0.01023600081840459,
+        "refitted_gain": -1.0176104094197136,
+        "planet_depth_factor": 0.9953974660053329,
+        "refitted_planet_depth_factor": 0.9952529110448064
+      },
+      {
+        "group": "S4/1765",
+        "fixed_gain": -0.058042274461131214,
+        "free_depth_gain": -0.07066033791684134,
+        "gain_removed_at_fixed_orbits": 0.012618063455710128,
+        "refitted_gain": 0.5166944031255412,
+        "planet_depth_factor": 1.0034386817729049,
+        "refitted_planet_depth_factor": 1.0034196591417264
+      },
+      {
+        "group": "S5/1765",
+        "fixed_gain": 1.3602896363626116,
+        "free_depth_gain": 1.2966867903064188,
+        "gain_removed_at_fixed_orbits": 0.06360284605619282,
+        "refitted_gain": 1.4783703628589073,
+        "planet_depth_factor": 0.980143609176451,
+        "refitted_planet_depth_factor": 0.979236466118431
+      },
+      {
+        "group": "S6/1765",
+        "fixed_gain": -0.5034514806398058,
+        "free_depth_gain": -0.5027397584363769,
+        "gain_removed_at_fixed_orbits": -0.0007117222034289661,
+        "refitted_gain": -0.5378488059435433,
+        "planet_depth_factor": 1.0008253007618553,
+        "refitted_planet_depth_factor": 1.0008737403301626
+      },
+      {
+        "group": "S9/1765",
+        "fixed_gain": -1.198630251326948,
+        "free_depth_gain": -1.185260959793112,
+        "gain_removed_at_fixed_orbits": -0.013369291533835925,
+        "refitted_gain": 0.8483477169621487,
+        "planet_depth_factor": 1.000356026391836,
+        "refitted_planet_depth_factor": 1.0004002791445112
+      }
+    ],
+    "case": "KOI-1888.01_731031_2_0.45",
+    "kind": "moon",
+    "pid": "KOI-1888.01"
+  },
+  {
+    "first_lnB": 3.9377186756527465,
+    "quarter_depth_lnB": 6.860157527903496,
+    "quarter_depth_candidate": false,
+    "dip_match": {
+      "first_look": {
+        "injected_dip_snr": 10.624691095697292,
+        "dip_cosine": 0.6307262925670565,
+        "phase_offsets_better": 42
+      },
+      "refit": {
+        "injected_dip_snr": 10.624691095697292,
+        "dip_cosine": 0.4027841722120383,
+        "phase_offsets_better": 96
+      }
+    },
+    "quarters": [
+      {
+        "group": "S1/1765",
+        "fixed_gain": 8.412574526986024,
+        "free_depth_gain": 8.354468377032823,
+        "gain_removed_at_fixed_orbits": 0.058106149953200514,
+        "refitted_gain": 17.540175706760635,
+        "planet_depth_factor": 1.0149049004148536,
+        "refitted_planet_depth_factor": 1.0108656608778117
+      },
+      {
+        "group": "S10/1765",
+        "fixed_gain": 0.39378977905979073,
+        "free_depth_gain": 0.32729442934662245,
+        "gain_removed_at_fixed_orbits": 0.06649534971316828,
+        "refitted_gain": -1.470966793485033,
+        "planet_depth_factor": 1.0131879964753203,
+        "refitted_planet_depth_factor": 1.010542417478165
+      },
+      {
+        "group": "S11/1765",
+        "fixed_gain": 2.1697839305334687,
+        "free_depth_gain": 1.6164426005215518,
+        "gain_removed_at_fixed_orbits": 0.553341330011917,
+        "refitted_gain": 4.868652562929029,
+        "planet_depth_factor": 1.1182649752666034,
+        "refitted_planet_depth_factor": 1.0967197206429558
+      },
+      {
+        "group": "S13/1765",
+        "fixed_gain": -0.06060908395412857,
+        "free_depth_gain": -0.13402457603720563,
+        "gain_removed_at_fixed_orbits": 0.07341549208307707,
+        "refitted_gain": 0.1353662717690014,
+        "planet_depth_factor": 1.016041608607759,
+        "refitted_planet_depth_factor": 1.0128893663642162
+      },
+      {
+        "group": "S14/1765",
+        "fixed_gain": 2.930702834735931,
+        "free_depth_gain": 2.7904599491369027,
+        "gain_removed_at_fixed_orbits": 0.14024288559902853,
+        "refitted_gain": 1.5945444222132217,
+        "planet_depth_factor": 0.9701479620379939,
+        "refitted_planet_depth_factor": 0.961549102850006
+      },
+      {
+        "group": "S15/1765",
+        "fixed_gain": 0.3447923529195059,
+        "free_depth_gain": 0.32813333161558944,
+        "gain_removed_at_fixed_orbits": 0.016659021303916444,
+        "refitted_gain": 0.293017539121152,
+        "planet_depth_factor": 0.9950894235004165,
+        "refitted_planet_depth_factor": 0.9941780841337631
+      },
+      {
+        "group": "S17/1765",
+        "fixed_gain": 4.875581578821078,
+        "free_depth_gain": 2.8270829163851126,
+        "gain_removed_at_fixed_orbits": 2.048498662435965,
+        "refitted_gain": 1.8710594549427118,
+        "planet_depth_factor": 0.6989267285990896,
+        "refitted_planet_depth_factor": 0.673463504583866
+      },
+      {
+        "group": "S2/1765",
+        "fixed_gain": -1.809700518767077,
+        "free_depth_gain": -1.538595691338589,
+        "gain_removed_at_fixed_orbits": -0.27110482742848796,
+        "refitted_gain": 0.7223622877483606,
+        "planet_depth_factor": 0.9946249254490411,
+        "refitted_planet_depth_factor": 0.9939129960210723
+      },
+      {
+        "group": "S4/1765",
+        "fixed_gain": 0.12466236403659282,
+        "free_depth_gain": 0.12150832787119015,
+        "gain_removed_at_fixed_orbits": 0.0031540361654026766,
+        "refitted_gain": -0.5059954640049185,
+        "planet_depth_factor": 1.0010696330014972,
+        "refitted_planet_depth_factor": 1.000741087514884
+      },
+      {
+        "group": "S5/1765",
+        "fixed_gain": 2.715685387765592,
+        "free_depth_gain": 2.582266987937487,
+        "gain_removed_at_fixed_orbits": 0.1334183998281051,
+        "refitted_gain": 1.7713729884882277,
+        "planet_depth_factor": 0.9715995345031453,
+        "refitted_planet_depth_factor": 0.9635920397835622
+      },
+      {
+        "group": "S6/1765",
+        "fixed_gain": -2.2399743460918393,
+        "free_depth_gain": -2.170370038623858,
+        "gain_removed_at_fixed_orbits": -0.0696043074679813,
+        "refitted_gain": 0.7704101729832544,
+        "planet_depth_factor": 1.0006172061639391,
+        "refitted_planet_depth_factor": 1.0003100913243435
+      },
+      {
+        "group": "S9/1765",
+        "fixed_gain": 1.3246574863555325,
+        "free_depth_gain": 1.3240566825596574,
+        "gain_removed_at_fixed_orbits": 0.0006008037958751267,
+        "refitted_gain": -1.4806353376704209,
+        "planet_depth_factor": 1.0023589451367012,
+        "refitted_planet_depth_factor": 1.001901680934446
+      }
+    ],
+    "case": "KOI-1888.01_731031_3_0.25",
+    "kind": "moon",
+    "pid": "KOI-1888.01"
+  },
+  {
+    "first_lnB": 10.204915768015212,
+    "quarter_depth_lnB": 8.162528652859464,
+    "quarter_depth_candidate": false,
+    "dip_match": {
+      "first_look": {
+        "injected_dip_snr": 9.039350352965373,
+        "dip_cosine": 0.5330513551310604,
+        "phase_offsets_better": 6
+      },
+      "refit": {
+        "injected_dip_snr": 9.039350352965373,
+        "dip_cosine": 0.524913426572836,
+        "phase_offsets_better": 13
+      }
+    },
+    "quarters": [
+      {
+        "group": "S1/1765",
+        "fixed_gain": 11.843833395694025,
+        "free_depth_gain": 11.309383985548948,
+        "gain_removed_at_fixed_orbits": 0.5344494101450774,
+        "refitted_gain": 11.844666895556642,
+        "planet_depth_factor": 1.1425338360875203,
+        "refitted_planet_depth_factor": 1.1142818146071898
+      },
+      {
+        "group": "S10/1765",
+        "fixed_gain": -1.3214404411798768,
+        "free_depth_gain": -1.3433615652590376,
+        "gain_removed_at_fixed_orbits": 0.021921124079160803,
+        "refitted_gain": -1.6298499327935758,
+        "planet_depth_factor": 1.00716134555318,
+        "refitted_planet_depth_factor": 1.0053356548226453
+      },
+      {
+        "group": "S11/1765",
+        "fixed_gain": 5.878603857514185,
+        "free_depth_gain": 5.649128677945825,
+        "gain_removed_at_fixed_orbits": 0.22947517956836005,
+        "refitted_gain": 4.6610601707008,
+        "planet_depth_factor": 1.0562571247040884,
+        "refitted_planet_depth_factor": 1.0401158482732393
+      },
+      {
+        "group": "S13/1765",
+        "fixed_gain": -0.6499363230381955,
+        "free_depth_gain": -0.6801461711984018,
+        "gain_removed_at_fixed_orbits": 0.030209848160206332,
+        "refitted_gain": -1.3398315404490404,
+        "planet_depth_factor": 1.0115991386376961,
+        "refitted_planet_depth_factor": 1.0081265367550003
+      },
+      {
+        "group": "S14/1765",
+        "fixed_gain": 1.715810480603757,
+        "free_depth_gain": 1.6381510721885082,
+        "gain_removed_at_fixed_orbits": 0.07765940841524888,
+        "refitted_gain": 1.9924061709301917,
+        "planet_depth_factor": 0.9793107362660036,
+        "refitted_planet_depth_factor": 0.97161358173973
+      },
+      {
+        "group": "S15/1765",
+        "fixed_gain": 0.4903814409192478,
+        "free_depth_gain": 0.4862580571399562,
+        "gain_removed_at_fixed_orbits": 0.004123383779291612,
+        "refitted_gain": 0.8414730266550379,
+        "planet_depth_factor": 0.9969586289030594,
+        "refitted_planet_depth_factor": 0.9958613937682904
+      },
+      {
+        "group": "S17/1765",
+        "fixed_gain": 2.79940141296746,
+        "free_depth_gain": 2.5510039428154467,
+        "gain_removed_at_fixed_orbits": 0.24839747015201308,
+        "refitted_gain": 2.8024987524037908,
+        "planet_depth_factor": 0.9331659550011924,
+        "refitted_planet_depth_factor": 0.9152151007882683
+      },
+      {
+        "group": "S2/1765",
+        "fixed_gain": 0.43032919988361235,
+        "free_depth_gain": 0.6044150455531465,
+        "gain_removed_at_fixed_orbits": -0.17408584566953417,
+        "refitted_gain": 1.742763781702923,
+        "planet_depth_factor": 0.9973952328813115,
+        "refitted_planet_depth_factor": 0.9963549152515616
+      },
+      {
+        "group": "S4/1765",
+        "fixed_gain": 1.2531628666002648,
+        "free_depth_gain": 1.248581478747262,
+        "gain_removed_at_fixed_orbits": 0.004581387853002772,
+        "refitted_gain": 0.8992134738897803,
+        "planet_depth_factor": 1.0018816141310998,
+        "refitted_planet_depth_factor": 1.0011967647985658
+      },
+      {
+        "group": "S5/1765",
+        "fixed_gain": 3.1581593232139236,
+        "free_depth_gain": 2.3737136970696486,
+        "gain_removed_at_fixed_orbits": 0.7844456261442749,
+        "refitted_gain": 2.778503572319959,
+        "planet_depth_factor": 0.8064087848645176,
+        "refitted_planet_depth_factor": 0.7567562389120963
+      },
+      {
+        "group": "S6/1765",
+        "fixed_gain": -1.593035059749123,
+        "free_depth_gain": -1.5341806909768891,
+        "gain_removed_at_fixed_orbits": -0.05885436877223382,
+        "refitted_gain": -1.1511609940634244,
+        "planet_depth_factor": 1.0021911364835703,
+        "refitted_planet_depth_factor": 1.001493045014006
+      },
+      {
+        "group": "S9/1765",
+        "fixed_gain": 0.6078534603675906,
+        "free_depth_gain": 0.6065063936782877,
+        "gain_removed_at_fixed_orbits": 0.001347066689302845,
+        "refitted_gain": 1.1698639961323636,
+        "planet_depth_factor": 1.0008472950743552,
+        "refitted_planet_depth_factor": 1.0002790159654116
+      }
+    ],
+    "case": "KOI-1888.01_731031_3_0.45",
+    "kind": "moon",
+    "pid": "KOI-1888.01"
+  },
+  {
+    "first_lnB": 10.989376734517009,
+    "quarter_depth_lnB": 5.83443633351834,
+    "quarter_depth_candidate": false,
+    "dip_match": {
+      "first_look": {
+        "injected_dip_snr": 7.690608540226828,
+        "dip_cosine": 0.0,
+        "phase_offsets_better": 0
+      },
+      "refit": {
+        "injected_dip_snr": 7.690608540226828,
+        "dip_cosine": null,
+        "phase_offsets_better": null
+      }
+    },
+    "quarters": [
+      {
+        "group": "S13/1765",
+        "fixed_gain": 7.086532914433866,
+        "free_depth_gain": 4.779106020973813,
+        "gain_removed_at_fixed_orbits": 2.307426893460052,
+        "refitted_gain": 9.153155987531136,
+        "planet_depth_factor": 0.9843356110811021,
+        "refitted_planet_depth_factor": 0.9281948184833206
+      },
+      {
+        "group": "S2/1765",
+        "fixed_gain": 13.532461330690511,
+        "free_depth_gain": 10.121363657017355,
+        "gain_removed_at_fixed_orbits": 3.411097673673156,
+        "refitted_gain": 1.5314292662151274,
+        "planet_depth_factor": 1.0227189499213605,
+        "refitted_planet_depth_factor": 1.0010249897563905
+      }
+    ],
+    "case": "KOI-375.01_731000_3_0.45",
+    "kind": "moon",
+    "pid": "KOI-375.01"
+  },
+  {
+    "first_lnB": 4.76954169218584,
+    "quarter_depth_lnB": -0.3818713613378577,
+    "quarter_depth_candidate": false,
+    "dip_match": {},
+    "quarters": [
+      {
+        "group": "S11/1765",
+        "fixed_gain": 9.543039909297086,
+        "free_depth_gain": 6.580965419792861,
+        "gain_removed_at_fixed_orbits": 2.962074489504225,
+        "refitted_gain": 6.69597239686064,
+        "planet_depth_factor": 0.8022022567192739,
+        "refitted_planet_depth_factor": 0.7510587625886848
+      },
+      {
+        "group": "S13/1765",
+        "fixed_gain": 0.6621080033714251,
+        "free_depth_gain": 0.6276699363999683,
+        "gain_removed_at_fixed_orbits": 0.03443806697145679,
+        "refitted_gain": -0.9430250820322783,
+        "planet_depth_factor": 1.0032539664167028,
+        "refitted_planet_depth_factor": 1.0008206108892075
+      },
+      {
+        "group": "S16/1765",
+        "fixed_gain": 3.968414096225936,
+        "free_depth_gain": 3.894793364558211,
+        "gain_removed_at_fixed_orbits": 0.07362073166772509,
+        "refitted_gain": 2.439980156379903,
+        "planet_depth_factor": 1.0070984639373557,
+        "refitted_planet_depth_factor": 1.002067060207941
+      },
+      {
+        "group": "S3/1765",
+        "fixed_gain": 0.5728582179641483,
+        "free_depth_gain": 0.542798507633762,
+        "gain_removed_at_fixed_orbits": 0.030059710330386236,
+        "refitted_gain": 0.3512575368210662,
+        "planet_depth_factor": 1.0029322724853678,
+        "refitted_planet_depth_factor": 1.0006455275222839
+      },
+      {
+        "group": "S6/1765",
+        "fixed_gain": 1.1953898045780171,
+        "free_depth_gain": 1.1927497598476293,
+        "gain_removed_at_fixed_orbits": 0.002640044730387814,
+        "refitted_gain": 1.9168261884765059,
+        "planet_depth_factor": 0.9987511938639014,
+        "refitted_planet_depth_factor": 0.9956261554630708
+      },
+      {
+        "group": "S8/1765",
+        "fixed_gain": 0.8323922629555268,
+        "free_depth_gain": 0.8307010569136821,
+        "gain_removed_at_fixed_orbits": 0.001691206041844695,
+        "refitted_gain": -0.020805999160813826,
+        "planet_depth_factor": 1.0012709592075155,
+        "refitted_planet_depth_factor": 0.9995491146758798
+      }
+    ],
+    "case": "control_015",
+    "kind": "control",
+    "pid": "KOI-881.02"
+  },
+  {
+    "first_lnB": 16.884932827797144,
+    "quarter_depth_lnB": 6.870995153119978,
+    "quarter_depth_candidate": false,
+    "dip_match": {},
+    "quarters": [
+      {
+        "group": "S10/1765",
+        "fixed_gain": -2.921189084929085,
+        "free_depth_gain": -2.7755278398662497,
+        "gain_removed_at_fixed_orbits": -0.1456612450628354,
+        "refitted_gain": 0.817828735522486,
+        "planet_depth_factor": 0.9992559758578804,
+        "refitted_planet_depth_factor": 0.9963693674647324
+      },
+      {
+        "group": "S11/1765",
+        "fixed_gain": 11.530801581162704,
+        "free_depth_gain": 2.260067427044144,
+        "gain_removed_at_fixed_orbits": 9.27073415411856,
+        "refitted_gain": 1.0953297893131078,
+        "planet_depth_factor": 0.39344916745679925,
+        "refitted_planet_depth_factor": 0.3561448194858117
+      },
+      {
+        "group": "S12/1765",
+        "fixed_gain": 9.835329391697098,
+        "free_depth_gain": 5.920699966137434,
+        "gain_removed_at_fixed_orbits": 3.9146294255596636,
+        "refitted_gain": 6.997883498400682,
+        "planet_depth_factor": 1.4486305158992865,
+        "refitted_planet_depth_factor": 1.3176308231550693
+      },
+      {
+        "group": "S14/1765",
+        "fixed_gain": 10.877003481107712,
+        "free_depth_gain": 4.326327537015246,
+        "gain_removed_at_fixed_orbits": 6.5506759440924665,
+        "refitted_gain": 6.565265376110148,
+        "planet_depth_factor": 1.5384773414903394,
+        "refitted_planet_depth_factor": 1.437631919462649
+      },
+      {
+        "group": "S15/1765",
+        "fixed_gain": 0.31942860076994617,
+        "free_depth_gain": 0.321815032976172,
+        "gain_removed_at_fixed_orbits": -0.002386432206225808,
+        "refitted_gain": 1.0569624072633452,
+        "planet_depth_factor": 0.9956513975844514,
+        "refitted_planet_depth_factor": 0.9869565309463586
+      },
+      {
+        "group": "S16/1765",
+        "fixed_gain": 6.599753063070354,
+        "free_depth_gain": 4.139697821814973,
+        "gain_removed_at_fixed_orbits": 2.4600552412553807,
+        "refitted_gain": 2.7826872989446585,
+        "planet_depth_factor": 0.6265745226841386,
+        "refitted_planet_depth_factor": 0.5474904891338737
+      },
+      {
+        "group": "S2/1765",
+        "fixed_gain": 5.4467734783843245,
+        "free_depth_gain": 4.885938791212482,
+        "gain_removed_at_fixed_orbits": 0.5608346871718428,
+        "refitted_gain": 6.1820235595195,
+        "planet_depth_factor": 1.133166664455619,
+        "refitted_planet_depth_factor": 1.034853684384006
+      },
+      {
+        "group": "S3/1765",
+        "fixed_gain": -0.2462170046435173,
+        "free_depth_gain": -0.24617732645388202,
+        "gain_removed_at_fixed_orbits": -3.96781896352949e-05,
+        "refitted_gain": -0.8113194764463998,
+        "planet_depth_factor": 1.0000593388113301,
+        "refitted_planet_depth_factor": 0.997917106602988
+      },
+      {
+        "group": "S5/1765",
+        "fixed_gain": 0.1449637329202991,
+        "free_depth_gain": 0.1337368897712672,
+        "gain_removed_at_fixed_orbits": 0.011226843149031912,
+        "refitted_gain": 2.33122554937297,
+        "planet_depth_factor": 0.991311079289712,
+        "refitted_planet_depth_factor": 0.9697143360870273
+      },
+      {
+        "group": "S6/1765",
+        "fixed_gain": 1.6616640214145284,
+        "free_depth_gain": 1.4992840961148488,
+        "gain_removed_at_fixed_orbits": 0.1623799252996796,
+        "refitted_gain": 2.710708439433212,
+        "planet_depth_factor": 1.0400514157842582,
+        "refitted_planet_depth_factor": 1.0103567916517353
+      },
+      {
+        "group": "S7/1765",
+        "fixed_gain": -11.606018526354,
+        "free_depth_gain": -2.5109080470906493,
+        "gain_removed_at_fixed_orbits": -9.09511047926335,
+        "refitted_gain": -3.278487536251816,
+        "planet_depth_factor": 0.8034308873930172,
+        "refitted_planet_depth_factor": 0.6432137244073406
+      },
+      {
+        "group": "S9/1765",
+        "fixed_gain": 1.5528243993611166,
+        "free_depth_gain": 1.4585066533298061,
+        "gain_removed_at_fixed_orbits": 0.09431774603131049,
+        "refitted_gain": 1.2012191148392972,
+        "planet_depth_factor": 1.0250213803758488,
+        "refitted_planet_depth_factor": 1.0088151381070143
+      }
+    ],
+    "case": "control_021",
+    "kind": "control",
+    "pid": "KOI-1888.01"
+  },
+  {
+    "first_lnB": 8.024928391818264,
+    "quarter_depth_lnB": 2.7882824054473616,
+    "quarter_depth_candidate": false,
+    "dip_match": {},
+    "quarters": [
+      {
+        "group": "S10/1765",
+        "fixed_gain": -0.36944133931716705,
+        "free_depth_gain": -0.35089743641074733,
+        "gain_removed_at_fixed_orbits": -0.018543902906419718,
+        "refitted_gain": 0.15019800094511737,
+        "planet_depth_factor": 1.0007490202780134,
+        "refitted_planet_depth_factor": 1.003390474782669
+      },
+      {
+        "group": "S11/1765",
+        "fixed_gain": -0.7326718034048147,
+        "free_depth_gain": -0.7254380809299832,
+        "gain_removed_at_fixed_orbits": -0.007233722474831561,
+        "refitted_gain": 6.150116378039002,
+        "planet_depth_factor": 0.9996949591545732,
+        "refitted_planet_depth_factor": 1.0016592800430648
+      },
+      {
+        "group": "S12/1765",
+        "fixed_gain": 1.4916276573931466,
+        "free_depth_gain": 1.3928446795260818,
+        "gain_removed_at_fixed_orbits": 0.0987829778670648,
+        "refitted_gain": 1.4065777533169594,
+        "planet_depth_factor": 0.9708247714936301,
+        "refitted_planet_depth_factor": 0.9896976388756966
+      },
+      {
+        "group": "S14/1765",
+        "fixed_gain": -1.0766949924451565,
+        "free_depth_gain": -1.0300258924125885,
+        "gain_removed_at_fixed_orbits": -0.04666910003256808,
+        "refitted_gain": -2.610953150333586,
+        "planet_depth_factor": 1.0033776566483534,
+        "refitted_planet_depth_factor": 1.009896542479625
+      },
+      {
+        "group": "S15/1765",
+        "fixed_gain": 1.9294177133927326,
+        "free_depth_gain": 1.615212798672891,
+        "gain_removed_at_fixed_orbits": 0.3142049147198416,
+        "refitted_gain": 1.6385183711436522,
+        "planet_depth_factor": 0.9022434323477705,
+        "refitted_planet_depth_factor": 0.9663171555045016
+      },
+      {
+        "group": "S16/1765",
+        "fixed_gain": 0.5882896228005635,
+        "free_depth_gain": 0.5704923388389496,
+        "gain_removed_at_fixed_orbits": 0.017797283961613952,
+        "refitted_gain": -0.9658794658935719,
+        "planet_depth_factor": 0.9942668538374334,
+        "refitted_planet_depth_factor": 0.9978057568725268
+      },
+      {
+        "group": "S2/1765",
+        "fixed_gain": 24.7092525422748,
+        "free_depth_gain": 10.025818800473957,
+        "gain_removed_at_fixed_orbits": 14.683433741800844,
+        "refitted_gain": 6.230063053358563,
+        "planet_depth_factor": 1.6833586124934594,
+        "refitted_planet_depth_factor": 1.7881804993099615
+      },
+      {
+        "group": "S3/1765",
+        "fixed_gain": -8.886848227358254,
+        "free_depth_gain": -6.0589410867990665,
+        "gain_removed_at_fixed_orbits": -2.827907140559187,
+        "refitted_gain": -2.2854933199575775,
+        "planet_depth_factor": 1.0001835737991893,
+        "refitted_planet_depth_factor": 1.002352500653763
+      },
+      {
+        "group": "S4/1765",
+        "fixed_gain": 7.024378606942618,
+        "free_depth_gain": 5.247209389545212,
+        "gain_removed_at_fixed_orbits": 1.7771692173974065,
+        "refitted_gain": -0.17539503981411997,
+        "planet_depth_factor": 1.3108493828032572,
+        "refitted_planet_depth_factor": 1.4426177745109505
+      },
+      {
+        "group": "S6/1765",
+        "fixed_gain": 1.1508694338982328,
+        "free_depth_gain": 0.6095386578732072,
+        "gain_removed_at_fixed_orbits": 0.5413307760250257,
+        "refitted_gain": 2.1901561398154676,
+        "planet_depth_factor": 0.7996587706186944,
+        "refitted_planet_depth_factor": 0.919392297528912
+      },
+      {
+        "group": "S7/1765",
+        "fixed_gain": 1.8655256593001257,
+        "free_depth_gain": 1.566166796694203,
+        "gain_removed_at_fixed_orbits": 0.2993588626059227,
+        "refitted_gain": 2.094215285552888,
+        "planet_depth_factor": 0.9110951067489121,
+        "refitted_planet_depth_factor": 0.9705022776441572
+      },
+      {
+        "group": "S8/1765",
+        "fixed_gain": -0.4352895939096246,
+        "free_depth_gain": -0.4192876687934941,
+        "gain_removed_at_fixed_orbits": -0.016001925116130467,
+        "refitted_gain": -0.30697121861388865,
+        "planet_depth_factor": 1.0005162874076623,
+        "refitted_planet_depth_factor": 1.0029543277951225
+      }
+    ],
+    "case": "control_022",
+    "kind": "control",
+    "pid": "KOI-1888.01"
+  },
+  {
+    "first_lnB": 8.081074832267348,
+    "quarter_depth_lnB": 4.660013302730874,
+    "quarter_depth_candidate": false,
+    "dip_match": {},
+    "quarters": [
+      {
+        "group": "S10/1765",
+        "fixed_gain": -2.8523699318190827,
+        "free_depth_gain": -2.616602611739559,
+        "gain_removed_at_fixed_orbits": -0.23576732007952383,
+        "refitted_gain": -1.8695225489594947,
+        "planet_depth_factor": 1.0027950896131894,
+        "refitted_planet_depth_factor": 1.005520645446846
+      },
+      {
+        "group": "S11/1765",
+        "fixed_gain": 3.1856214091026573,
+        "free_depth_gain": 3.273537757225924,
+        "gain_removed_at_fixed_orbits": -0.08791634812326654,
+        "refitted_gain": 6.073310683216633,
+        "planet_depth_factor": 1.0019941374721937,
+        "refitted_planet_depth_factor": 1.0040587714516351
+      },
+      {
+        "group": "S12/1765",
+        "fixed_gain": 0.33089215464770594,
+        "free_depth_gain": 0.32722471613373116,
+        "gain_removed_at_fixed_orbits": 0.0036674385139747745,
+        "refitted_gain": 0.16526584586416604,
+        "planet_depth_factor": 0.9955519950459001,
+        "refitted_planet_depth_factor": 0.997474519846211
+      },
+      {
+        "group": "S14/1765",
+        "fixed_gain": 2.30997090514678,
+        "free_depth_gain": 2.2193193699008233,
+        "gain_removed_at_fixed_orbits": 0.0906515352459567,
+        "refitted_gain": 2.9759237277800636,
+        "planet_depth_factor": 1.020589319912745,
+        "refitted_planet_depth_factor": 1.0418946235428013
+      },
+      {
+        "group": "S15/1765",
+        "fixed_gain": 4.383164294090941,
+        "free_depth_gain": 3.369279316995832,
+        "gain_removed_at_fixed_orbits": 1.0138849770951088,
+        "refitted_gain": 2.24884268488833,
+        "planet_depth_factor": 0.7674358656599249,
+        "refitted_planet_depth_factor": 0.853409490106704
+      },
+      {
+        "group": "S16/1765",
+        "fixed_gain": 0.9940225613933235,
+        "free_depth_gain": 0.9648944402879565,
+        "gain_removed_at_fixed_orbits": 0.029128121105367,
+        "refitted_gain": 0.6462396290619026,
+        "planet_depth_factor": 0.991090588314115,
+        "refitted_planet_depth_factor": 0.9948017002332091
+      },
+      {
+        "group": "S2/1765",
+        "fixed_gain": 18.54342855938775,
+        "free_depth_gain": 6.8718583840963845,
+        "gain_removed_at_fixed_orbits": 11.671570175291365,
+        "refitted_gain": 5.947657654139633,
+        "planet_depth_factor": 1.6784190100546048,
+        "refitted_planet_depth_factor": 1.7413453728580688
+      },
+      {
+        "group": "S3/1765",
+        "fixed_gain": 0.1455130941371398,
+        "free_depth_gain": 0.14649723461610265,
+        "gain_removed_at_fixed_orbits": -0.000984140478962836,
+        "refitted_gain": 0.0652800791818322,
+        "planet_depth_factor": 0.9961768399086924,
+        "refitted_planet_depth_factor": 0.9979109945466476
+      },
+      {
+        "group": "S4/1765",
+        "fixed_gain": 6.52128148502204,
+        "free_depth_gain": 4.970819134319676,
+        "gain_removed_at_fixed_orbits": 1.5504623507023645,
+        "refitted_gain": 4.343422681704489,
+        "planet_depth_factor": 1.2995382589233389,
+        "refitted_planet_depth_factor": 1.3900901298006525
+      },
+      {
+        "group": "S6/1765",
+        "fixed_gain": 3.279938003101465,
+        "free_depth_gain": 2.6489783978383334,
+        "gain_removed_at_fixed_orbits": 0.6309596052631314,
+        "refitted_gain": 2.172482068623159,
+        "planet_depth_factor": 0.8428034836632868,
+        "refitted_planet_depth_factor": 0.9045536599475865
+      },
+      {
+        "group": "S7/1765",
+        "fixed_gain": 4.070868684939796,
+        "free_depth_gain": 3.32780977332839,
+        "gain_removed_at_fixed_orbits": 0.7430589116114064,
+        "refitted_gain": 2.5958002255525887,
+        "planet_depth_factor": 0.8245311541203371,
+        "refitted_planet_depth_factor": 0.8999556652746494
+      },
+      {
+        "group": "S8/1765",
+        "fixed_gain": -6.569609637660974,
+        "free_depth_gain": -6.044981012780035,
+        "gain_removed_at_fixed_orbits": -0.5246286248809389,
+        "refitted_gain": -3.5342463440844476,
+        "planet_depth_factor": 1.000584626992578,
+        "refitted_planet_depth_factor": 1.0018292533877209
+      }
+    ],
+    "case": "control_023",
+    "kind": "control",
+    "pid": "KOI-1888.01"
+  }
+]

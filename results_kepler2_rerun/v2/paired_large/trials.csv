@@ -1,0 +1,25 @@
+trial,pid,kind,mode,moon_radius,hill_fraction,stage,pandora_assessed,lnB,true_period,fitted_period,period_match,trigger_old,trigger_v2,pass_old,pass_v2,flags_old,flags_v2,template_cosine,phase_offsets_better,aligned_free_depth_lnB,withheld_gain_1,withheld_gain_2
+0,KOI-375.01,moon,moon,2.0,0.25,detection,True,-8.117706571572626,70.84909172952771,,False,False,False,False,False,,,,,,,
+1,KOI-375.01,moon,moon,3.0,0.45,detection,True,-3.7038085108026735,169.88634798246449,,False,False,False,False,False,,,,,,,
+2,KOI-375.01,control,constant,,,detection,False,,,,False,False,False,False,False,,,,,,,
+3,KOI-375.01,control,transit,,,detection,False,,,,False,False,False,False,False,,,,,,,
+4,KOI-375.01,control,constant,,,detection,False,,,,False,False,False,False,False,,,,,,,
+5,KOI-375.01,control,transit,,,detection,False,,,,False,False,False,False,False,,,,,,,
+6,KOI-3901.01,moon,moon,2.0,0.25,detection,True,0.8326618488842996,10.876707362902591,,False,False,False,False,False,,,,,,,
+7,KOI-3901.01,moon,moon,3.0,0.45,screening,True,29.34809939974508,24.896550557537772,28.790497580642803,False,True,True,False,False,Pandora signal vanishes without the two strongest transits ; no moon transit once each transit's own timing and duration are taken out ; known TTV planet (NASA Exoplanet Archive),known TTV planet (NASA Exoplanet Archive) ; no moon transit once timing variations beyond noise are aligned out,0.8847960365741189,0.0,7.443625705113561,-21.124245687707838,-26.263981506146575
+8,KOI-3901.01,control,constant,,,detection,True,-0.9301848342953463,,,False,False,False,False,False,,,,,,,
+9,KOI-3901.01,control,transit,,,detection,True,0.2883519702507442,,,False,False,False,False,False,,,,,,,
+10,KOI-3901.01,control,constant,,,detection,True,-1.4280578844356455,,,False,False,False,False,False,,,,,,,
+11,KOI-3901.01,control,transit,,,detection,True,-0.5731454616947076,,,False,False,False,False,False,,,,,,,
+12,KOI-881.02,moon,moon,2.0,0.25,screening,True,95.24584461278323,14.713409630503556,30.568492753427204,False,True,True,True,True,,,0.9570689559446373,0.0,26.788896618784293,-159.99311607173541,188.02994131597194
+13,KOI-881.02,moon,moon,3.0,0.45,screening,True,166.34129709137926,32.561866018134964,32.26148790096479,True,True,True,True,True,,,0.9008019910521214,0.0,47.98326985989149,198.30471255719578,-705.8127003149224
+14,KOI-881.02,control,constant,,,detection,True,-1.052183163948257,,,False,False,False,False,False,,,,,,,
+15,KOI-881.02,control,transit,,,screening,True,4.76954169218584,,,False,False,True,False,False,no signal (old rules),background feature in wing ; Pandora signal gone with a free transit depth per sector ; no moon transit once timing variations beyond noise are aligned out,,,-0.3818713613378577,-1.45262830081853,-85.55133798825442
+16,KOI-881.02,control,constant,,,detection,True,-1.0549350560504251,,,False,False,False,False,False,,,,,,,
+17,KOI-881.02,control,transit,,,detection,True,-0.05964239012195094,,,False,False,False,False,False,,,,,,,
+18,KOI-1888.01,moon,moon,2.0,0.25,screening,True,3.2065338467701565,7.721512399154455,21.922181637193805,False,False,True,False,False,no signal (old rules),Pandora signal gone with a free transit depth per sector,0.5139052007169478,0.0,2.828391432863242,-40.16051039547536,-26.870558963953066
+19,KOI-1888.01,moon,moon,3.0,0.45,screening,True,10.204915768015212,17.07904145033884,10.122645699238658,False,True,True,False,False,Pandora signal gone with a free transit depth per sector,Pandora signal gone with a free transit depth per sector,0.5152628395382827,11.0,11.124287385628733,5.372329523330292,-60.97164707034209
+20,KOI-1888.01,control,constant,,,screening,True,15.516147843475409,,,False,True,True,False,False,Pandora signal gone with a simultaneous GP noise model ; Pandora fit at a prior edge (moon at its size / mass limit),Pandora signal gone with a simultaneous GP noise model ; Pandora fit at a prior edge (moon at its size / mass limit),,,8.192095757530439,-24.934802859470896,-83.41251882040285
+21,KOI-1888.01,control,transit,,,screening,True,16.884932827797144,,,False,True,True,False,False,Pandora signal gone with a free transit depth per sector,Pandora signal gone with a free transit depth per sector,,,8.245013709512108,-49.32111276453915,-133.21870051552352
+22,KOI-1888.01,control,constant,,,screening,True,8.024928391818264,,,False,False,True,False,False,no signal (old rules),Pandora signal gone with a free transit depth per sector,,,2.7882824054473616,-121.16840187037538,-3.0652974331020637
+23,KOI-1888.01,control,transit,,,screening,True,8.081074832267348,,,False,True,True,False,False,Pandora signal gone with a free transit depth per sector,Pandora signal gone with a free transit depth per sector,,,4.832393664980032,-48.8601447454333,-15.199148543781323
