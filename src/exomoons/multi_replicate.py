@@ -16,7 +16,7 @@ ln BF > 3) and p_real < 0.01. B is uninformative when the median injected ln BF 
 
 "wing" uses the moon's dips outside the planet's transit, where the planet-only model is flat. "phot" adds the
 phase-dependent variation inside the planet's transit when B has its own planet fit. "timing" compares B's measured
-transit times to the barycentric wobble the moon's mass causes at each phase. "full" combines photometry and timing,
+transit times to the barycentric wobble the moon's mass causes at each phase. "full" combines wing photometry and timing,
 sharing the phase of each transit. The self-test (A's moon on A's own data) shows how much of A's evidence these
 statistics recover.
 
@@ -178,7 +178,8 @@ def transit_models(g, moon, k_ratio, tr_, in_transit=True):
     wing = np.abs(t - tr_["tc"]) > 0.5 * g["T14"] + 2 * np.max(cad) / 86400
     use = np.ones(len(t), bool) if in_transit else wing
     tw, cw = t[use], cad[use]
-    ss = 5 if (len(cw) and cw.max() >= 600) else 1
+    from .transit import exposure_factor
+    ss = exposure_factor(cad)
     off = (np.arange(ss) + 0.5 - ss / 2) / ss
     ts_w = (tw[:, None] + off[None, :] * (cw[:, None] / 86400)).ravel()
     fine = tr_["tc"] + np.linspace(-0.75, 0.75, 601) * g["T14"]
@@ -237,7 +238,7 @@ def _phase_scores(residual, templates, phases, rng):
 def predictive(g, moon, k_ratio, transits, rng, visits=False):
     """ln BF of A's moon on B's transits (phase marginalised per transit): its dips outside the planet's transit
     ("wing"), plus its transit-to-transit changes inside the transit ("phot"), its pull on the planet alone
-    ("timing"), and photometry + timing sharing the phase ("full"). Pass rng=None to score only the observations."""
+    ("timing"), and wing only + timing sharing the phase ("full"). Pass rng=None to score only the observations."""
     if not transits:
         return None
     n_ref = N_INJ if rng is not None else 0
@@ -263,7 +264,7 @@ def predictive(g, moon, k_ratio, transits, rng, visits=False):
             n_tim += 1
             sigma = tr_["oc_err"]
             timing = _phase_scores(np.array([tr_["oc"] / sigma]), dt[:, None] / sigma, injected_phase, rng)
-        for v, phase_scores in dict(wing=wing, phot=phot, timing=timing, full=phot + timing).items():
+        for v, phase_scores in dict(wing=wing, phot=phot, timing=timing, full=wing + timing).items():
             scores[v] += logmeanexp(phase_scores)
     out = {}
     for v, values in scores.items():

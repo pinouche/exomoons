@@ -5,6 +5,7 @@ the fitting sample. Use gauntlet_v2_validate.py to measure retention.
 
 Usage: gauntlet_v2_calibrate.py -> RESULTS/v2/calibration_v2.json
 """
+import hashlib
 import json
 
 import numpy as np
@@ -13,6 +14,7 @@ from scipy.optimize import minimize
 from scipy.stats import chi2
 
 from exomoons import gauntlet2 as g2
+from exomoons.config import MISSION, RUN
 
 CALIBRATION_KEYS = ("Z_REST_MIN", "P_GROUP_MIN", "P_EPOCH_MIN", "GROUP_SCALE", "BUMP_MAX",
                     "S2_EPOCH", "K_EPOCH", "S2_GROUP", "K_GROUP", "EXP_MIN_TERM", "E_MIN")
@@ -80,9 +82,15 @@ def fit_calibration(d):
 def main():
     d = pd.read_csv(g2.V2_CALIBRATION.with_name("e2e_v2_detect.csv"))
     d = d[d.stage.ne("error") & d.pid.isin(g2.confirmed_pids())]
+    if d.duplicated(["pid","seed","r_moon_re","a_frac"]).any():
+        raise ValueError("Duplicate calibration injections")
     cal = fit_calibration(d)
+    source = g2.V2_CALIBRATION.with_name("e2e_v2_detect.csv")
+    cal.update(mission=MISSION, run=RUN, source_sha256=hashlib.sha256(source.read_bytes()).hexdigest())
     print(json.dumps(cal, indent=1))
-    g2.V2_CALIBRATION.write_text(json.dumps(cal, indent=1) + "\n")
+    payload = json.dumps(cal, indent=1, allow_nan=False) + "\n"
+    g2.V2_CALIBRATION.write_text(payload)
+    print("Record calibration_sha256 in the matching decisions file:", hashlib.sha256(payload.encode()).hexdigest())
 
 
 if __name__ == "__main__":

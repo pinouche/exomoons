@@ -14,9 +14,9 @@ distance to the Hill-stable limit), each error scaled by the spread of that inst
 by inverse variance, its maximum SNR over tau compared with combined control draws; the instruments' amplitudes at
 the best tau tested for agreement (a moon's dip depth does not depend on the telescope).
 
-Mass and radius. The 95 % upper limit on extra timing scatter s95 bounds the moon's mass at every distance:
-M_s < sqrt(2) s95 v_p M_p / a_s (barycentric wobble, Kipping 2009, rms over random phases); the combined stack
-bounds its radius: R_s < R* sqrt(A95). Pandora's single-instrument moons are checked against both.
+Mass and radius. Extra independent Gaussian scatter limits give a circular random-phase
+mass scale. For a fitted circular moon, bound its timing sinusoid at the actual epochs
+after removing a linear ephemeris. Radius limits assume a common stack depth.
 
     python -m exomoons.multi_joint [timing|stack|limits|all]
 """
@@ -90,11 +90,18 @@ def ephemeris_candidates(pid, row):
 
 
 def linfit(n, tc, err):
-    w = 1 / err**2
-    A = np.vstack([np.ones_like(n), n]).T
-    cov = np.linalg.inv(A.T @ (A * w[:, None]))
-    p = cov @ (A.T @ (w * tc))
-    return p, cov, tc - A @ p
+    """Center both coordinates before fitting widely separated epochs."""
+    n, tc, err = (np.asarray(x, dtype=float) for x in (n, tc, err))
+    if not np.isfinite([n, tc, err]).all() or np.any(err <= 0) or np.unique(n).size < 2:
+        raise ValueError("A linear ephemeris needs two distinct epochs and finite positive errors")
+    w = err**-2
+    n0 = np.average(n, weights=w)
+    t0 = np.average(tc, weights=w)
+    x, y = n - n0, tc - t0
+    var = 1 / (w @ (x*x))
+    period = (w @ (x*y)) * var
+    cov = np.array([[1/w.sum() + n0**2*var, -n0*var], [-n0*var, var]])
+    return np.array([t0 - period*n0, period]), cov, y - period*x
 
 
 SPACE = ("kepler", "k2", "tess", "corot", "cheops", "jwst")
@@ -160,19 +167,38 @@ def calibrate(timing, controls):
 
 # ----------------------------------------------------------------------------------------- per planet
 
-def extra_scatter_limit(oc, err, q=0.95):
-    """Upper limit (quantile q of the profile likelihood, Wilks) on an extra Gaussian timing scatter s."""
-    def nll(s):
-        v = err**2 + s**2
-        return 0.5 * np.sum(oc**2 / v + np.log(v))
-    grid = np.concatenate([[0], np.geomspace(1e-5, 1.0, 400)])
-    prof = np.array([nll(s) for s in grid])
-    i = int(np.argmin(prof))
-    s_hat = grid[i]
-    thr = prof[i] + 0.5 * chi2d.ppf(2 * q - 1, 1)  # one-sided
-    above = np.flatnonzero((np.arange(len(grid)) > i) & (prof > thr))
-    s_up = grid[above[0]] if len(above) else grid[-1]
-    return float(s_hat), float(s_up)
+def extra_scatter_limit(oc, err, q=0.95, *, epochs=None):
+    """Reduced-chi-square estimate and one-sided upper limit on iid Gaussian jitter.
+
+    At the true jitter the minimized weighted RSS is exactly chi-square(n-2)
+    for independent Gaussian errors with known variances. It decreases with
+    jitter even when the best line changes. Invert its lower tail, clipping
+    negative variance limits to zero. Pass actual epoch numbers for gaps.
+    """
+    y, e = np.asarray(oc, float), np.asarray(err, float)
+    n = np.arange(y.size) if epochs is None else np.asarray(epochs, float)
+    if (y.ndim != 1 or y.shape != e.shape or y.shape != n.shape or y.size < 3
+            or not np.isfinite([y, e, n]).all() or np.any(e <= 0)
+            or np.ptp(n) == 0 or not 0.5 < q < 1):
+        raise ValueError("Invalid timing series or confidence level")
+    x = (n - np.mean(n)) / np.ptp(n)
+    y = y - np.mean(y)
+
+    def rss(s):
+        w = 1 / (e**2 + s**2)
+        xm = x - np.average(x, weights=w)
+        slope = np.sum(w * xm * y) / np.sum(w * xm**2)
+        residual = y - np.average(y, weights=w) - slope * xm
+        return float(np.sum(w * residual**2))
+
+    def solve(target):
+        if rss(0.) <= target:
+            return 0.
+        # RSS <= sum(y**2)/s**2 even with the line fixed at zero.
+        upper = 2 * np.linalg.norm(y) / np.sqrt(target)
+        return brentq(lambda s: rss(s) - target, 0., upper, xtol=1e-14)
+    dof = len(y) - 2
+    return solve(dof), solve(chi2d.isf(q, dof))
 
 
 GROUND_REJECT_SIGMA = 5.0
@@ -219,7 +245,7 @@ def timing_tests(t, cal, T14):
     dof = len(t) - 2
     out.update(T0=T0, P=P, P_err=float(np.sqrt(cov[1, 1])), chi2=c2, dof=dof, p_ttv=float(chi2d.sf(c2, dof)),
                oc_rms_min=float(1440 * np.sqrt(np.average(oc**2, weights=1 / e**2))))
-    s_hat, s_up = extra_scatter_limit(oc, e)
+    s_hat, s_up = extra_scatter_limit(oc, e, epochs=n)
     out.update(s_hat_min=1440 * s_hat, s95_min=1440 * s_up)
     # quadratic ephemeris (period change or a TTV period longer than the baseline)
     if t.n.nunique() >= 4:
@@ -248,14 +274,19 @@ def timing_tests(t, cal, T14):
             (T0o, Po), covo, _ = linfit(n[~m], tc[~m], e[~m])
             pred = T0o + Po * n[m]
             A = np.vstack([np.ones(m.sum()), n[m]]).T
-            pv = np.einsum("ij,jk,ik->i", A, covo, A)
             r = tc[m] - pred
             # predicted mean offset and the scatter about it (two parts: a shift, and the residual shape)
             wv = 1 / (e[m] ** 2)
             mu = np.sum(wv * r) / np.sum(wv)
-            mu_err = np.sqrt(1 / np.sum(wv) + np.mean(pv))
+            design_mean = np.average(A, weights=wv, axis=0)
+            mu_err = np.sqrt(1 / np.sum(wv) + design_mean @ covo @ design_mean)
+            # r has covariance diag(e_m²) + A covo A.T. The Mahalanobis
+            # quadratic equals the increment in minimized RSS when adding m.
+            # Sum positive terms to avoid subtracting two large RSS values.
+            train_delta = (T0 + P * n[~m]) - (T0o + Po * n[~m])
+            predictive_chi2 = d["chi2_joint"] + np.sum((train_delta / e[~m])**2)
             d.update(loio_off_min=1440 * mu, loio_off_sigma=float(mu / mu_err),
-                     loio_chi2=float(np.sum(r**2 / (e[m] ** 2 + pv))), loio_dof=int(m.sum()))
+                     loio_chi2=float(predictive_chi2), loio_dof=int(m.sum()))
             d["loio_p"] = float(chi2d.sf(d["loio_chi2"], d["loio_dof"]))
         per[ins] = d
     out["per_instr"] = per
@@ -407,6 +438,53 @@ def joint_stack(pid, rng, n_draw=1000, exclude=None):
 
 # ----------------------------------------------------------------------------------------- mass and radius
 
+def _mass_at_distance(displacement, a_s, mp):
+    """Solve displacement = a_s q/(1+q) for mass, with a_s held fixed."""
+    if not 0 <= displacement < a_s:
+        return np.nan
+    return mp * displacement / (a_s - displacement)
+
+
+def timing_amplitude_limit(epochs, tc, errors, cycles, confidence=0.95):
+    """Conservative upper bound on a circular timing sinusoid of known frequency.
+
+    Regress sine and cosine after removing an arbitrary linear ephemeris from
+    observations and both columns. A circle enclosing their joint confidence
+    ellipse bounds every phase. With an unresolved quadrature (including
+    phase lock) there is no phase-independent upper limit.
+    """
+    n, t, e = (np.asarray(x, float) for x in (epochs, tc, errors))
+    if (len(n) < 4 or np.unique(n).size < 4 or not np.isfinite([n, t, e]).all()
+            or np.any(e <= 0) or not np.isfinite(cycles)):
+        return np.nan
+    n = n - n.min()
+    phi = 2*np.pi * np.remainder(n * (cycles - round(cycles)), 1.)
+    design = np.column_stack((np.ones(len(n)), n / n.max())) / e[:, None]
+    q, _ = np.linalg.qr(design)
+    x = np.column_stack((np.sin(phi), np.cos(phi))) / e[:, None]
+    y = (t - t.mean()) / e
+    u, singular, _ = np.linalg.svd(x - q @ (q.T @ x), full_matrices=False)
+    if singular[-1] < 1e-10 * np.linalg.norm(x):
+        return np.nan
+    estimate = (u.T @ (y - q @ (q.T @ y))) / singular
+    return np.linalg.norm(estimate) + np.sqrt(chi2d.ppf(confidence, 2)) / singular[-1]
+
+
+def _mass_at_period(amp_days, velocity, moon):
+    """Convert projected timing amplitude to mass at a fixed circular period."""
+    if not np.isfinite(amp_days) or amp_days < 0 or moon.get("ecc_moon", 0) != 0:
+        return np.nan
+    node, inc = np.deg2rad([moon["Omega_moon"], moon["i_moon"]])
+    projected = np.hypot(np.cos(node), np.sin(node)*np.cos(inc))
+    if projected < 1e-10:
+        return np.nan
+    mp = moon["M_planet"]
+    a0 = (G * mp * (moon["per_moon"] * 86400 / (2*np.pi))**2)**(1/3)
+    z = amp_days * 86400 * velocity / (projected * a0)
+    # a_s = a0 (1+q)^(1/3), and 4 z^3 brackets the root for q >= 1.
+    return mp * brentq(lambda q: q / (1 + q)**(2/3) - z, 0., max(1., 4*z**3))
+
+
 def moon_limits(row, ref, s95_d, A95):
     """Upper limits on the moon's mass (timing) at 0.1 / 0.25 / 0.49 Hill radii and on its radius (stack)."""
     Ms = ref.get("ms", np.nan)
@@ -419,23 +497,25 @@ def moon_limits(row, ref, s95_d, A95):
     out = {}
     for fr in (0.1, 0.25, 0.49):
         a_s = fr * R_H
-        out[f"m95_me_{int(fr * 100):02d}"] = float(np.sqrt(2) * s95_d * 86400 * v_p * Mp / a_s / M_EARTH) \
-            if np.isfinite(s95_d) else np.nan
+        out[f"m95_me_{int(fr * 100):02d}"] = _mass_at_distance(
+            np.sqrt(2) * s95_d * 86400 * v_p, a_s, Mp) / M_EARTH
     out["r95_re"] = float(Rs * R_SUN * np.sqrt(max(A95, 0) * 1e-6) / R_EARTH) if np.isfinite(A95) else np.nan
     out["a_hill_rp"] = float(R_H / (ref["g_k"] * Rs * R_SUN))
     return out
 
 
-def independent_limits(pid, exclude, timing_all, cal, rng):
+def independent_limits(pid, exclude, timing_all, cal, rng, *, cycles=None):
     """Timing scatter and stack limits from every instrument except `exclude` (the one that found the signal):
     s95 [d] from the other instruments' transit times about their own linear ephemeris, A95 [ppm] from the other
     instruments' combined stack."""
-    out = dict(s95_d=np.nan, A95_ppm=np.nan, timing_instr_wo="", stack_instr_wo="")
+    out = dict(s95_d=np.nan, timing_amp95_d=np.nan, A95_ppm=np.nan, timing_instr_wo="", stack_instr_wo="")
     t = timing_all[(timing_all.pid == pid) & (timing_all.instr != exclude)] if timing_all is not None else None
     if t is not None and len(t) >= 3 and t.n.nunique() >= 3:
         e = t.err * t.instr.map(lambda k: cal.get(k, {}).get("scale", 1.0))
         _, _, oc = linfit(t.n.values.astype(float), t.tc.values, e.values)
-        out["s95_d"] = extra_scatter_limit(oc, e.values)[1]
+        out["s95_d"] = extra_scatter_limit(oc, e.values, epochs=t.n.values)[1]
+        if cycles is not None:
+            out["timing_amp95_d"] = timing_amplitude_limit(t.n, t.tc, e, cycles)
         out["timing_instr_wo"] = "+".join(sorted(t.instr.unique()))
     js = joint_stack(pid, rng, n_draw=0, exclude=exclude)
     if js is not None:
@@ -452,10 +532,12 @@ def moon_vs_limits(moon, ref, lim):
     Ms = ref["ms"] if np.isfinite(ref.get("ms", np.nan)) else 1.0
     a_p = semi_major_axis(ref["g_P"], Ms)
     v_p = 2 * np.pi * a_p / (ref["g_P"] * 86400)
-    m_lim = np.sqrt(2) * lim["s95_d"] * 86400 * v_p * Mp / a_s if np.isfinite(lim["s95_d"]) else np.nan
+    m_lim = _mass_at_period(lim.get("timing_amp95_d", np.nan), v_p, moon)
+    random_phase_scale = _mass_at_distance(np.sqrt(2) * lim["s95_d"] * 86400 * v_p, a_s, Mp)
     r_fit = moon["r_moon"] * moon["R_star"]
     r_lim = moon["R_star"] * np.sqrt(max(lim["A95_ppm"], 0) * 1e-6) if np.isfinite(lim["A95_ppm"]) else np.nan
-    return dict(M_fit_me=moon["M_moon"] / M_EARTH, M_lim_me=m_lim / M_EARTH if np.isfinite(m_lim) else np.nan,
+    return dict(M_fit_me=moon["M_moon"] / M_EARTH, M_random_phase_me=random_phase_scale / M_EARTH,
+                mass_testable=bool(np.isfinite(m_lim)), M_lim_me=m_lim / M_EARTH if np.isfinite(m_lim) else np.nan,
                 R_fit_re=r_fit / R_EARTH, R_lim_re=r_lim / R_EARTH if np.isfinite(r_lim) else np.nan,
                 a_moon_rp=a_s / (moon["r_planet"] * moon["R_star"]),
                 mass_excluded=bool(np.isfinite(m_lim) and moon["M_moon"] > m_lim),
@@ -473,7 +555,8 @@ def run_moon_limits(seed=5):
     for s in R.signals():
         ref = R.load_summary(s["pid"], s["instr"])
         ref = ref | dict(ms=smp.loc[s["pid"], "ms"] if s["pid"] in smp.index else np.nan)
-        lim = independent_limits(s["pid"], s["instr"], ta, cal, rng)
+        lim = independent_limits(s["pid"], s["instr"], ta, cal, rng,
+                                 cycles=ref["g_P"] / s["moon"]["per_moon"])
         r = dict(pid=s["pid"], A=s["instr"], dlnz=s["dlnz"], cand=s["det_candidate"], **lim,
                  **moon_vs_limits(s["moon"], ref, lim))
         r["dens_fit_gcc"] = (r["M_fit_me"] * M_EARTH / (4 / 3 * np.pi * (r["R_fit_re"] * R_EARTH) ** 3) / 1000

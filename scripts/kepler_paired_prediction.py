@@ -57,7 +57,8 @@ def predict(c, injected_flux_ratio=None):
         train = np.isin(epoch, observed[group::2])
         test = np.isin(epoch, observed[1 - group :: 2])
         like = search.planet_likelihood(lc, cad, sector, g["P"], sel=train)
-        best = pandora.detect(like, priors, recall=0.95, threads=1, seed=421)["best"]
+        from exomoons.pandora_adapter import detect
+        best = detect(like, priors, recall=0.95, threads=1, seed=421)["best"]
         valid = search.planet_likelihood(lc, cad, sector, g["P"], sel=test)
         planet = model_flux(valid, best["planet"])
         moon = model_flux(valid, best["moon"])

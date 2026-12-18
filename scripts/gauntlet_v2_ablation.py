@@ -14,7 +14,6 @@ and, for whole configurations (current rules; v2 as built; v2 with one test off;
 injected moons kept, the control false moons kept and the real survivors.
 Usage: gauntlet_v2_ablation.py   (EXOMOONS_RUN selects the mission)
 """
-import glob
 import json
 
 import numpy as np
@@ -42,12 +41,24 @@ def records(R):
     det = pd.read_csv(R / "v2" / "e2e_v2_detect.csv")
     det = det[det.pid.isin(conf) & (det.dlnz >= 3) & (det.stage != "error")].to_dict("records")
     ctl = []
-    for f in sorted(glob.glob(str(R / "v2" / "controls_*.csv"))):
-        if "wrong" in f or "controls_moon_" in f or "_before_" in f:  # bad env run, moon injections, backups
-            continue
-        c = pd.read_csv(f)
-        if "record" in c:
-            ctl += [dict(json.loads(x), _file=f.split("/")[-1]) for x in c[c.pid.isin(conf) & c.record.notna()].record]
+    # Fixed retrospective development panel. Don't silently include future files.
+    from exomoons.config import MISSION
+    panels = ["constant_final", "constant_survivors", "constant_v2survivors", "transit_final"]
+    if MISSION == "tess":
+        panels += ["transit_ttv", "transit_v2survivors"]
+    seen = set()
+    for panel in panels:
+        path = R / "v2" / f"controls_{panel}.csv"
+        c = pd.read_csv(path)
+        c = c[c.pid.isin(conf)]
+        keys = list(zip(c.pid,c["mode"],c.shift_d.round(10)))
+        if len(set(keys)) != len(keys) or seen.intersection(keys):
+            raise ValueError(f"Duplicate control placement in {path}")
+        seen.update(keys)
+        records_ = c.get("record", pd.Series(index=c.index,dtype=object)).dropna()
+        print(panel, "placements", len(c), "screen records", len(records_),
+              "strong without record", int((c.dlnz.ge(3) & ~c.index.isin(records_.index)).sum()))
+        ctl += [dict(json.loads(x), _file=path.name) for x in records_]
     real = pd.read_csv(R / "v2" / "real_records.csv")
     real = [json.loads(x) for x in real[real.pid.isin(conf) & real.record.notna()].record]
     return inj, det, ctl, real

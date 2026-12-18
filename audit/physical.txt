@@ -1,0 +1,37 @@
+1 1 6 error ratio 1 expected range 37.74780513156365 37.74780513160268 rest 264.234635921014 pass
+1 1 6 error ratio 100 expected range 0.003774780513156365 37.747805131566466 rest 0.02642346359210279 untestable
+rms shape change ppm 2.1751943851010214e-08
+4 2 6.001 error ratio 1 expected range 567.0641050861316 588.7271176969816 rest 4035.1184696903474 pass
+4 2 6.001 error ratio 100 expected range 0.05670641050861316 588.7271176969816 rest 0.4035118469690815 untestable
+rms shape change ppm 132.89281605620727
+14 4 11.31 error ratio 1 expected range 981.1690325641191 3539.273744866612 rest 16477.377537479806 pass
+14 4 11.31 error ratio 100 expected range 0.09811690325641191 3183.756978914395 rest 1.6832894303429384 untestable
+rms shape change ppm 2548.542853330931
+N 20 false rate lower-half statistic 0.0
+N 80 false rate lower-half statistic 0.0082
+N 160 false rate lower-half statistic 0.4783
+N 320 false rate lower-half statistic 1.0
+obsolete epochs [5]
+all2 7 B measured 5 candidate rows [{'pid': 'TOI-4347.01', 'survives': False}, {'pid': 'TOI-7283.01', 'survives': False}]
+missing only ['TOI-5743.01', 'TOI-6973.01', 'TOI-5207.01', 'TOI-139.01', 'TOI-4505.01']
+ratio medians >.5 127 of 2732
+dlnz within err 195
+search skipped for room 3782
+seed disagreement 0 60
+kepler2 12 B measured 12 candidate rows [{'pid': 'KOI-3237.01', 'survives': False}, {'pid': 'KOI-5290.01', 'survives': False}, {'pid': 'KOI-8263.01', 'survives': False}]
+missing only ['KOI-1209.01', 'KOI-3444.01']
+ratio medians >.5 142 of 2522
+dlnz within err 144
+search skipped for room 10
+seed disagreement 0 117
+tess 4 changed proxy 0
+        pid   status  a_over_hill   hill_p  hill_pair  mass_ratio                                    physical_why
+TOI-1267.01 survivor     0.119076 0.131870   0.116947    0.433751                          density 326 g/cm3 > 20
+TOI-1751.01 survivor     0.068071 0.069541   0.063072    0.340329 moon radius at the prior cap (0.7 planet radii)
+TOI-1859.01 survivor     0.217030 0.344011   0.333938    0.093244                           density 42 g/cm3 > 20
+TOI-2548.01 survivor     0.208547 0.206878   0.199645    0.112674                          density 102 g/cm3 > 20
+kepler 3 changed proxy 1
+        pid   status  a_over_hill   hill_p  hill_pair  mass_ratio                                                                   physical_why
+KOI-1332.03 survivor     0.404754 0.506575   0.439048    0.536019         density 125 g/cm3 > 20; moon mass at the prior cap (half the planet's)
+KOI-1831.03 survivor     1.238431 0.502669   0.436289    0.529409 orbit 1.24 Hill radii > 0.4895; moon mass at the prior cap (half the planet's)
+ KOI-351.01 survivor     0.252694 0.276918   0.271683    0.058919                                                          density 24 g/cm3 > 20

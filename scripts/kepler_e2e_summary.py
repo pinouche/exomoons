@@ -1,4 +1,4 @@
-"""Completeness of the whole Kepler search from the end-to-end injections (results_kepler/e2e_injections.csv).
+"""Conditional trigger and screening fractions on selected hosts from the end-to-end injections (results_kepler/e2e_injections.csv).
 The flag rules are re-applied from each injection's stored record (vet.flags + vet.split_flags), so the table
 reflects the current rules. Stages: signal (any channel after calibration), Pandora signal, survives the screening,
 strong (survives and the moon's own transits are seen outside the planet's).
@@ -36,25 +36,33 @@ if __name__ == "__main__":
     from exomoons.config import MISSION, RESULTS
     from kepler_end_to_end import P_BINS, P_BINS_TESS, R_BINS
     d = pd.read_csv(RESULTS / "e2e_injections.csv")
+    if "record" not in d:
+        d["record"] = None
     t = pd.read_csv(RESULTS / "e2e_targets.csv").set_index("pid")
     if d.stage.eq("error").any():
         raise ValueError(f"{d.stage.eq('error').sum()} injection jobs failed; retry them before scoring")
+    if d.duplicated(["pid","seed","r_moon_re","a_frac"]).any() or not d.pid.isin(t.index).all():
+        raise ValueError("Duplicate or unexpected injection trials")
+    if (d.stage.eq("detection") & d.get("why",pd.Series(index=d.index,dtype=object)).ne("no signal")).any() or (
+            d.stage.eq("screening") & d.get("record", pd.Series(index=d.index,dtype=object)).isna()).any():
+        raise ValueError("Finish screening before scoring")
     d = reapply(d)
+    d["baseline_trigger"] = d.pid.map(t.n_channels).gt(0)
     d["rp_re"] = d.pid.map(t.rp_re)
     d["P"] = d.pid.map(t.period_cat)
     channels = ["sig_pandora", "sig_ttv", "sig_tdv", "sig_ose"]
-    d["signal"] = d[channels].eq(True).any(axis=1)
-    d["pandora"] = d.sig_pandora.fillna(False).astype(bool)
+    d["signal"] = d.reindex(columns=channels).eq(True).any(axis=1)
+    d["pandora"] = d.get("sig_pandora",pd.Series(False,index=d.index)).eq(True)
     period_bins = P_BINS_TESS if MISSION == "tess" else P_BINS
     d["rp_bin"] = pd.cut(d.rp_re, [lo for lo, _ in R_BINS] + [R_BINS[-1][1]], right=False)
     d["P_bin"] = pd.cut(d.P, [lo for lo, _ in period_bins] + [period_bins[-1][1]], right=False)
     stages = ["signal", "pandora", "survives_now", "strong_now", "untestable_now"]
     rows = []
-    for key, grp in [("moon radius", "r_moon_re"), ("Hill fraction", "a_frac"), ("planet radius", "rp_bin"),
+    for key, grp in [("baseline trigger", "baseline_trigger"), ("moon radius", "r_moon_re"), ("Hill fraction", "a_frac"), ("planet radius", "rp_bin"),
                      ("period", "P_bin")]:
         for val, g in d.groupby(grp, observed=True):
-            rows.append(dict(by=key, value=str(val), n=len(g), **{s: g[s].mean() for s in stages}))
-    rows.append(dict(by="all", value="all", n=len(d), **{s: d[s].mean() for s in stages}))
+            rows.append(dict(by=key, value=str(val), n=len(g), hosts=g.pid.map(t.tic).nunique(), **{s: g[s].mean() for s in stages}))
+    rows.append(dict(by="all", value="all", n=len(d), hosts=d.pid.map(t.tic).nunique(), **{s: d[s].mean() for s in stages}))
     out = pd.DataFrame(rows)
     out.to_csv(RESULTS / "e2e_summary.csv", index=False)
     pd.set_option("display.width", 200)

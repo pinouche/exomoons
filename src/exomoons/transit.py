@@ -18,6 +18,11 @@ def t23(P, k, aR, b):
     return P / np.pi * np.arcsin(np.clip(arg, 0, 1))
 
 
+def exposure_factor(cadence_s):
+    """Midpoint grid with intervals at most 60 s. Pandora needs one factor per series."""
+    return max(1, int(np.ceil(np.max(cadence_s) / 60)))
+
+
 class Model:
     """batman light curve on a fixed time array with per-cadence exposure integration."""
 
@@ -29,8 +34,9 @@ class Model:
         self.groups = []
         for c in np.unique(cad_s):
             m = cad_s == c
-            # integrate over the exposure: sub-exposures of <= 90 s (30-min frames -> 20 sub-exposures)
-            kw = dict(supersample_factor=int(np.ceil(c / 90)), exp_time=c / 86400) if c > 150 else {}
+            # batman includes endpoints, so contract its integration span to the midpoint grid.
+            n = exposure_factor(c)
+            kw = dict(supersample_factor=n, exp_time=(1 - 1/n) * c / 86400) if n > 1 else {}
             self.groups.append((m, batman.TransitModel(self.p, self.t[m], **kw)))
 
     def __call__(self, T0, P, k, aR, b, u1, u2):
@@ -118,6 +124,8 @@ def fit_global(t, flat, err, cad_s, Tref, P, k0, dur0, u0, b0s=(0.3, 0.7)):
                               x_scale=[dur0 / 10, P * 1e-5, k0 / 10, 0.05, 0.05, 0.05, 0.05], max_nfev=400)
         except (ValueError, np.linalg.LinAlgError):
             continue
+        if not r.success or not np.isfinite(r.cost):
+            continue
         if best is None or r.cost < best.cost:
             best = r
     if best is None:
@@ -184,7 +192,21 @@ def _chi2_linear(dt0, y, w, G):
     b[:, 0], b[:, 1], b[:, 2] = (w * y).sum(), (w * y * dt0).sum(), -(G @ (w * y))
     sol = np.linalg.solve(A, b[..., None])[..., 0]
     chi2 = (w * y * y).sum() - np.einsum("ij,ij->i", sol, b)
-    return chi2, sol[:, 2]
+    # Refit the baseline at a depth boundary. For the rare case where
+    # baseline constraints also bind, solve the full bounded problem.
+    depth = sol[:, 2].clip(0, 1)
+    bound = depth != sol[:, 2]
+    if bound.any():
+        baseline = np.linalg.solve(A[0, :2, :2], (b[bound, :2] - A[bound, :2, 2]*depth[bound, None]).T).T
+        sol[bound, :2] = baseline
+        residual = y - baseline[:, :1] - baseline[:, 1:] * dt0 + depth[bound, None]*G[bound]
+        chi2[bound] = (residual**2) @ w
+    for j in np.flatnonzero((abs(sol[:, 0]) > .5) | (abs(sol[:, 1]) > 1)):
+        from scipy.optimize import lsq_linear
+        design = np.column_stack((np.ones_like(dt0), dt0, -G[j]))
+        fit = lsq_linear(design*np.sqrt(w[:, None]), y*np.sqrt(w), bounds=([-.5,-1,0],[.5,1,1]))
+        chi2[j], depth[j] = (2*fit.cost, fit.x[2]) if fit.success else (np.inf, 0)
+    return chi2, depth
 
 
 def _profile_halfwidth(grid, chi2, best, delta_chi2):
@@ -202,8 +224,8 @@ def fit_single(t, f, e, cad, tmpl, Tc0, half, tc_range):
 
     Coarse grid in (Tc, s) with the linear parameters solved exactly, then a least-squares refinement.
     Errors on Tc and s are the larger of the curvature (Jacobian) error and the half-width of the
-    Delta-chi2 = max(1, chi2_red) region of the profile over the whole search range, so that noisy,
-    multi-modal timing likelihoods get honest (large) errors.
+    Delta-chi2 = max(1, chi2_red) region on a joint timing/stretch grid.
+    This is an approximate interval for multi-modal timing likelihoods.
     """
     dt0 = t - Tc0
     y = f - 1
@@ -232,6 +254,8 @@ def fit_single(t, f, e, cad, tmpl, Tc0, half, tc_range):
                           x_scale=[tmpl.T14 / 100, 0.02, max(dl, 1e-5) / 10, 1e-4, 1e-4], max_nfev=300)
     except ValueError:
         return None
+    if not r.success or not np.isfinite(r.fun).all() or np.linalg.matrix_rank(r.jac) < 5:
+        return None
     chi2 = float(np.sum(r.fun**2))
     dof = max(len(t) - 5, 1)
     scale = max(1.0, chi2 / dof)
@@ -241,10 +265,20 @@ def fit_single(t, f, e, cad, tmpl, Tc0, half, tc_range):
     except np.linalg.LinAlgError:
         return None
     tc_b, s_b = r.x[0], r.x[1]
-    grid_tc = np.linspace(-tc_range * 1.2, tc_range * 1.2, 241)
-    c_tc, _ = _chi2_linear(dt0, y, w, np.stack([tmpl((dt0 - x) / s_b, cad) for x in grid_tc]))
-    grid_s = np.linspace(0.4, 2.5, 211)
-    c_s, _ = _chi2_linear(dt0, y, w, np.stack([tmpl((dt0 - tc_b) / x, cad) for x in grid_s]))
+    # Profile on a joint grid including the continuous solution. A narrow
+    # off-grid secondary mode can still be missed. Batch by stretch.
+    grid_tc = np.unique(np.r_[np.linspace(lo[0], hi[0], 121), tc_b])
+    grid_s = np.unique(np.r_[np.linspace(lo[1], hi[1], 43), s_b])
+    surface = []
+    for stretch in grid_s:
+        times = (dt0[None, :] - grid_tc[:, None]) / stretch
+        shapes = tmpl(times, np.broadcast_to(cad, times.shape))
+        value, _ = _chi2_linear(dt0, y, w, shapes)
+        surface.append(value)
+    surface = np.asarray(surface)
+    if surface.min() < chi2 - scale:
+        return None  # refinement converged on a materially worse local solution
+    c_tc, c_s = surface.min(axis=0), surface.min(axis=1)
     tc_err = max(float(sig[0]), _profile_halfwidth(grid_tc, c_tc, tc_b, scale))
     s_err = max(float(sig[1]), _profile_halfwidth(grid_s, c_s, s_b, scale))
     return dict(Tc=Tc0 + tc_b, Tc_err=tc_err, Tc_err_curv=float(sig[0]), s=float(s_b), s_err=s_err,

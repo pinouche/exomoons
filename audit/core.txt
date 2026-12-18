@@ -1,0 +1,57 @@
+Q mean, > chi2(5) 99% 5.992329902468493 0.01946
+Q mean, > chi2(5) 99% 4.994150835175862 0.00951
+Q mean, > chi2(5) 99% 5.98147242801105 0.06011
+rest z mean fixed, selected -0.5652174388660737 1.6020672198405599
+missing 2 4.980412658933636 50
+missing 3 2.732083886979142 0
+missing 5 1.5299563069286914 0
+missing reruns ([], [])
+centroid no follow ['centr_col shift in wing']
+gate 8.999 untestable
+gate 9.0 pass
+gate 9.001 pass
+rounding
+0:9.99/200 1:10.00/10 -5.056146197913805
+0:10.00/200 1:10.00/10 0.0
+max ppm batman global, search quadrature 120 17.2909505897767 17.2909505897767
+max ppm batman global, search quadrature 200 31.43563046392739 40.21194326120359
+max ppm batman global, search quadrature 600 55.79808908617867 7.269920093144755
+max ppm batman global, search quadrature 1765 75.10212205108502 27.227294935650015
+perfect minutes, stretch, depth 1e-06 1.0 0.011566
+white minutes, stretch, depth 0.024832 0.999673 0.011572
+spot minutes, stretch, depth -0.56027 1.000529 0.011252
+variable minutes, stretch, depth -0.002891 1.004226 0.010624
+duration minutes, stretch, depth 3e-06 1.1 0.011566
+diluted minutes, stretch, depth 1e-06 1.0 0.009253
+offset minutes, stretch, depth 28.8 1.0 0.011566
+outlier minutes, stretch, depth -0.182372 0.99983 0.011667
+duplicated partial coverage {'cov_in': 1.0, 'cov_ing': 2.4, 'cov_egr': 0.0, 'cov_pre': 0.0, 'cov_post': 0.0}
+NaN flux, zero-weight outlier (-inf, nan, nan, nan)
+planet TTV 6.242258350379008e-146 {'align_model': 'sinusoid', 'align_n': 10, 'align_tau_min': 0.0, 'align_shrink_med': 0.0, 'align_smooth_rms_min': 18.245941487082245} 0.6631527980061946
+q N Rearth hill_fraction displacement scatter in a_m 0.001 6 1 0.4369357806069685 1.2472949284995238e-14
+q N Rearth hill_fraction displacement scatter in a_m 0.01 6.001 2 0.438192686644544 0.019590387192805245
+q N Rearth hill_fraction displacement scatter in a_m 0.05 11.31 4 0.2909344264665358 0.6663208178162074
+depth integral delta 1.3447021274259896e-12
+all2 unsuccessful but ok ['TOI-4347.01', 'K2-368 c', 'Kepler-278 b', 'TOI-3104.01', 'Kepler-1715 b', 'TOI-1968.01', 'TOI-7283.01'] count 7
+depth_missing_sigma 74 []
+depth_step_sigma 8 []
+depth_season_sigma 0 []
+depth_trend_sigma 3 []
+sole missing              pid  n_depth_epochs       g_snr
+0    TOI-5743.01              11  114.579906
+186  TOI-6973.01               6   23.130437
+199  TOI-5207.01               6   17.178161
+256   TOI-139.01              11   18.325415
+289  TOI-4505.01              43  205.790751
+e2e_v2 128 high B failed, changed, cancelled 0 0 [] 0
+real_records 211 high B failed, changed, cancelled 10 3 [('Kepler-413 b', ['w6'], ['aligned_s', 'gp', 'seed2', 'seed3', 'depth', 'cosine', 'sap']), ('TOI-4994.01', ['w6'], ['aligned_s', 'gp', 'seed2', 'seed3', 'depth', 'cosine', 'sap']), ('TOI-5631.01', ['w3'], ['aligned_s', 'gp', 'seed2', 'seed3', 'w6', 'depth', 'cosine', 'sap'])] 3
+kepler2 unsuccessful but ok ['KOI-4961.01', 'KOI-5226.01', 'KOI-8263.01', 'KOI-5290.01', 'KOI-3237.01', 'KOI-7791.01', 'KOI-7592.01', 'KOI-7889.01', 'KOI-5718.01', 'KOI-5775.01', 'KOI-5930.01', 'KOI-5949.01'] count 12
+depth_missing_sigma 84 []
+depth_step_sigma 8 []
+depth_season_sigma 2 []
+depth_trend_sigma 5 []
+sole missing              pid  n_depth_epochs      g_snr
+24   KOI-1209.01               5  39.098403
+331  KOI-3444.01              91  14.360700
+e2e_v2 131 high B failed, changed, cancelled 0 0 [] 0
+real_records 383 high B failed, changed, cancelled 27 5 [('KOI-1429.01', ['cosine'], ['aligned_s', 'gp', 'seed2', 'seed3', 'depth', 'sap']), ('KOI-2092.03', ['depth'], ['aligned_s']), ('KOI-306.01', ['seed3'], ['aligned_s', 'gp', 'seed2', 'depth']), ('KOI-3681.01', ['w3'], ['aligned_s', 'gp', 'seed2', 'seed3', 'w6', 'depth', 'cosine', 'sap']), ('KOI-581.02', ['w3'], ['aligned_s', 'gp', 'seed2', 'seed3', 'w6', 'depth', 'cosine', 'sap'])] 8

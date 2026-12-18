@@ -18,7 +18,8 @@ class V2ScreeningTests(TestCase):
         self.enterContext(mock.patch.object(vet, "GAUNTLET", "v2"))
         self.enterContext(mock.patch.object(vet, "PANDORA_PARTS", ["aligned_s", "cap", "gp", "depth", "w3", "wing"]))
         self.signal = dict(pid="candidate", status="ok", sig_pandora=True, dlnz=5,
-                           cons_n_epochs=2, cons_exp_rest=2 * gauntlet2.E_MIN, n_sectors=1, det_cpu_s=0)
+                           cons_n_epochs=2, cons_exp_rest=2 * gauntlet2.E_MIN, cons_epochs="1:18/18 2:18/18",
+                           cons_groups="1:36/36", bump_ratio=0, n_sectors=1, det_cpu_s=0)
         self.aligned_inconsistent = dict(dlnz_aligned_s=3, als_cons_n_epochs=2,
                                          als_cons_exp_rest=2 * gauntlet2.E_MIN,
                                          als_cons_z_rest=gauntlet2.Z_REST_MIN - 1)
@@ -89,4 +90,4 @@ class V2ScreeningTests(TestCase):
             result = rank.combine(cand, v).iloc[0]
         self.assertFalse(result.survives)
         self.assertTrue(result.untestable)
-        self.assertEqual(result["flags"], "untestable: missing results for cancelled Pandora reruns (depth, gp, w3)")
+        self.assertEqual(result["flags"], "untestable: missing Pandora reruns (aligned_s, depth, gp, w3)")

@@ -141,13 +141,28 @@ def load(tic, manifest):
         return None
     cat = {k: np.concatenate([p[k] for p in parts]) for k in
            ["time", "flux", "err", "sector", "cadence_s", "centr1", "centr2", "bkg", "sap"]}
-    o = np.argsort(cat["time"])
+    # Conflicting equal-time samples have no defensible row-order priority.
+    # Retain exact copies once. Drop ambiguous ties with identical uncertainty
+    # rather than select by measured flux, which would bias transit depths.
+    o = np.lexsort((cat["err"], cat["time"]))
     cat = {k: v[o] for k, v in cat.items()}
     # Drop duplicate time stamps (none expected; protects the per-transit fits).
     keep = np.concatenate([[True], np.diff(cat["time"]) > 0])
+    tied = (np.diff(cat["time"]) == 0) & (np.diff(cat["err"]) == 0)
+    if tied.any():
+        disagree = np.zeros_like(tied)
+        for values in cat.values():
+            a, b = values[:-1], values[1:]
+            disagree |= (a != b) & ~(np.isnan(a) & np.isnan(b))
+        bad_times = cat["time"][:-1][tied & disagree]
+        keep &= ~np.isin(cat["time"], bad_times)
+    if not keep.any():
+        return None
     cat = {k: v[keep] for k, v in cat.items()}
     return LightCurve(tic, **cat, dump_times=np.sort(np.concatenate(dumps)),
-                      meta=dict(crowdsap=crowd, sectors=sectors))
+                      meta=dict(crowdsap=crowd, sectors=sectors,
+                                time_references=sorted({p["time_reference"] for p in parts if "time_reference" in p}),
+                                mixed_cadence=any(p.get("mixed_cadence", False) for p in parts)))
 
 
 def load_manifest():

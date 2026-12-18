@@ -463,6 +463,8 @@ def read_n2(path, sector, colours=False, jumps=True):
     out = dict(time=t, flux=flux, err=np.full(n, sig), sector=np.full(n, sector), sap=np.full(n, np.nan),
                cadence_s=np.full(n, CADENCE_S), centr1=np.full(n, np.nan), centr2=np.full(n, np.nan),
                bkg=cols["bkg"] / med, dumps=np.array([]),
+               time_reference="DATEHEL rebased, exposure convention unverified",
+               mixed_cadence=bool((loc < 100).any() and (loc >= 100).any()),
                crowdsap=1.0 - cont if np.isfinite(cont) and 0 <= cont < 1 else np.nan, jumps=jl)
     if colours:
         for c in ("red", "green", "blue"):

@@ -1,0 +1,361 @@
+edges
+period floor, extra retries 0 0
+period floor, extra retries 0.01 2
+reverse, kept, sorted, duplicate flux, dumps False 125 True [0.99] 1
+reverse, kept, sorted, duplicate flux, dumps True 125 True [1.] 1
+2.999999 False no moon transit once timing variations beyond noise are aligned out True
+3.0 True None False
+3.000001 True None False
+4.99999 []
+5.0 []
+5.00001 ['transits missing or shallower than a moon allows at some covered epochs']
+deps_cap
+5.0 0.032393115750637747 0.755565 flat offset 0.010425059513279062 excess B 0.010479589775210785
+20.0 0.008098278937659435 0.755565 flat offset 0.0026164714949465863 excess B 0.002619897443802696
+100.0 0.0016196557875318867 0.755565 flat offset 0.0005238422594430802 excess B 0.000523979488760539
+deps_gp
+conditional [11.35552344  1.27232636] marginal 10.532968883609964
+deps_lens
+0.899 500 16.839925328551892
+0.899 2000 16.933757416874453
+0.9 500 20.789792626298695
+0.9 2000 20.8769891808739
+0.901 500 23.8128052390354
+0.901 2000 23.96132733406206
+legacy_resume
+0 injections on 1 planets (2 already done)
+done
+1 planned, saved 2
+0 planet-only injections on 1 planets
+host: 1 placements, 1 tested; false moons 0 (0.0%); of those passing the aligned test 0, outside the transit 0
+transit_matched requested, recorded False
+legacy_timing
+3 0.469501555770958
+4 0.6291600038843479
+5 0.70771919901392
+10 0.8363228356762334
+20 0.8918776275507693
+new    False  True 
+prev               
+False   1156    102
+True     110    406
+               pid      inst      prev           new
+7        GJ 9827 d      jwst  0.008190  1.547494e-02
+25     HIP 29442 d    cheops  0.999944  1.500738e-16
+32        K2-139 b  exoclock  0.453263  1.460599e-05
+33        K2-139 b        k2  0.057925  2.580476e-03
+35        K2-198 b        k2  0.000798  9.681762e-02
+51        K2-289 b        k2  0.986867  8.554384e-05
+56         K2-32 b  exoclock  0.170620  9.727124e-03
+62     KOI-1450.01  exoclock  0.922160  8.202707e-04
+68   Kepler-1517 b    kepler  1.000000  3.428206e-42
+100      Qatar-2 b        k2  0.732376  1.778418e-04
+exclusions by n independently timed
+mass_excluded      False  True 
+row_0                          
+(-1.0, 2.0]          134      0
+(2.0, 5.0]            24      6
+(5.0, 10.0]           22      5
+(10.0, 20.0]          11      4
+(20.0, 1000000.0]      9      9
+finite mass flip TOI-2064.01 tess
+finite mass flip TOI-270.01 tess
+finite mass flip TOI-5097.01 k2
+GJ 9827 d jwst full covariance p 0.015474944487741405
+HIP 29442 d cheops full covariance p 1.5007379439763787e-16
+v2_c3
+kepler 226 55 158 changed lnB 118 crossings 21
+                       case_id      dlnz_x      dlnz_y     status
+2   inj|KOI-846.01|2|0.45|7057   -1.556987  280.066639   survivor
+3   inj|KOI-846.01|4|0.25|7060   -1.795236  504.889777  no_signal
+4   inj|KOI-846.01|2|0.25|7056   14.149446   -2.635845  no_signal
+7   inj|KOI-846.01|3|0.25|7058  270.471843    1.288706  no_signal
+31  inj|KOI-1299.01|6|0.1|7240    6.603003    1.355375  no_signal
+one earth tic
+3962243     0
+4178606     0
+6061119     0
+9663113     0
+10864656    0
+Name: kept, dtype: int64
+tess 219 20 68 changed lnB 16 crossings 3
+                         case_id    dlnz_x     dlnz_y    status
+33  inj|TOI-2336.01|6|0.45|52354  2.609060  11.130472  survivor
+52  inj|TOI-5812.01|2|0.25|52608  0.788575   5.123174  rejected
+54  inj|TOI-5812.01|3|0.25|52611  2.885533   4.261238  rejected
+one earth tic
+261257684    0
+368435330    0
+392353449    0
+Name: kept, dtype: int64
+tess 55 0.00041727663161580215
+moons [(np.int64(26), np.int64(0)), (np.int64(25), np.int64(0)), (np.int64(36), np.int64(0))]
+controls [(np.int64(36), np.int64(0)), (np.int64(28), np.int64(7)), (np.int64(38), np.int64(11))]
+paired bounds (2, 13)
+kepler 29 0.02788019068542695
+moons [(np.int64(13), np.int64(1)), (np.int64(13), np.int64(1)), (np.int64(25), np.int64(1))]
+controls [(np.int64(36), np.int64(0)), (np.int64(5), np.int64(1)), (np.int64(8), np.int64(3))]
+paired bounds (-28, -25)
+tess 62 6.836135922685282e-05
+moons [(np.int64(26), np.int64(0)), (np.int64(25), np.int64(0)), (np.int64(36), np.int64(0))]
+controls [(np.int64(36), np.int64(0)), (np.int64(29), np.int64(7)), (np.int64(39), np.int64(11))]
+paired bounds (3, 14)
+kepler 61 0.0007550347970667165
+moons [(np.int64(13), np.int64(1)), (np.int64(13), np.int64(1)), (np.int64(25), np.int64(1))]
+controls [(np.int64(36), np.int64(0)), (np.int64(6), np.int64(1)), (np.int64(11), np.int64(4))]
+paired bounds (-25, -21)
+kepler changed 5 rejects 21 16
+overlap control TEST set()
+tess changed 0 rejects 0 0
+overlap control TEST set()
+results_all2_rerun
+archived, evaluator code:e535084281765005 code:e535084281765005
+overlap set()
+e2e_injections_dilsector.csv 0
+e2e_injections.csv 0
+historical_injections_scored.csv 0
+historical_injections.csv 0
+P_epoch fold range [0.0001488801397249643, 6.200811059239015e-05, 0.00013664219682890045, 4.955338928816258e-05, 0.00014499302030743585]
+gate matches True
+jackknife matches True
+per_statistic matches True
+differential_screen matches True
+N 493 A [('z', 111, 117), ('group', 105, 114), ('epoch', 113, 117), ('bump', 119, 122)]
+gate {'kept': 118, 'total': 122, 'hosts': 44, 'fraction': 0.9672131147540983, 'ci95_trials': [0.9181792735662071, 0.9909957828248469], 'mean_host_fraction': 0.9709595959595959} jackknife 94 B {'possible_signals': 129, 'n_unscored': 8, 'coverage': {'screened': 121, 'pending': 5, 'incomplete_reruns': 3}, 'retention': {'kept': 67, 'total': 121, 'hosts': 46, 'fraction': 0.5537190082644629, 'ci95_trials': [0.4606397467255207, 0.6441065940634989], 'mean_host_fraction': 0.5576086956521739}, 'aligned_s_any': 27, 'aligned_s_alone': 14}
+gate matches True
+jackknife matches True
+per_statistic matches True
+differential_screen matches True
+N 76 A [('z', 31, 31), ('group', 31, 31), ('epoch', 29, 31), ('bump', 31, 31)]
+gate {'kept': 29, 'total': 31, 'hosts': 9, 'fraction': 0.9354838709677419, 'ci95_trials': [0.7857838428365977, 0.9920890165381453], 'mean_host_fraction': 0.9682539682539684} jackknife 22 B {'possible_signals': 31, 'n_unscored': 0, 'coverage': {'screened': 31}, 'retention': {'kept': 19, 'total': 31, 'hosts': 9, 'fraction': 0.6129032258064516, 'ci95_trials': [0.4218695891340412, 0.7815004015014309], 'mean_host_fraction': 0.4497354497354497}, 'aligned_s_any': 5, 'aligned_s_alone': 5}
+            gate            det_candidate
+            size <lambda_0>           sum
+pid                                      
+TOI-1406.01    2          0             2
+TOI-1820.01    1          0             1
+TOI-1847.01    6          0             5
+TOI-2020.01    7          2             7
+TOI-5153 b     3          0             1
+TOI-5678 b     1          0             0
+TOI-5882.01    5          0             3
+TOI-791.01     5          0             2
+TOI-938.01     1          0             1
+           aligned_alone  kept
+tic                           
+39903405               0     5
+54002556               1     5
+124029677              0     3
+209464063              1     0
+231736113              1     1
+232941965              0     5
+306472057              0     0
+332660150              1     0
+393831507              1     0
+all-success host loss upper endpoint 0.3362671168799428
+radius  injected  detection_errored  signal_old  signal_v2  stage_b_eligible  stage_b_missing  stage_b_screened  stage_b_pending  stage_b_errored  stage_b_no_signal  pass_old  rejected_old  untestable_old  errored_old  no_signal_old  pass_v2  rejected_v2  untestable_v2  errored_v2  no_signal_v2  pass_v2_missing_reruns
+   all       493                  3         101        128               129                1               124                5                0                  0        45            55               0            0             24       70           53              0           0             1                       2
+           stage_b_eligible  stage_b_missing  pass_v2
+r_moon_re                                            
+1.0                       3                0        0
+2.0                      21                0        9
+3.0                      23                1        9
+4.0                      33                0       21
+6.0                      49                0       31
+                                   pid         record
+                                  size nunique  count
+source                                               
+controls_constant_final.csv         24       2      2
+controls_constant_survivors.csv     48       4     32
+controls_constant_v2survivors.csv   24       2      2
+controls_transit_final.csv          60       6     44
+controls_transit_ttv.csv            20       2     19
+controls_transit_v2survivors.csv    10       1     10
+duplicates 0 0
+strong no record 0
+moons 124 v1/v2 45 70
+missing aligned_s 4
+missing aligned 2
+missing drop1 2
+missing drop2 4
+controls 109 v1/v2 36 49
+missing aligned_s 32
+missing aligned 22
+missing drop1 22
+missing drop2 22
+passes by pid {'TOI-1267.01': 19, 'TOI-1456.01': 7, 'TOI-1751.01': 5, 'TOI-4409.01': 4, 'TOI-1611.01': 4, 'TOI-1859.01': 4, 'TOI-4492.01': 3, 'TOI-2548.01': 3}
+gate 81 {'z': 5, 'group': 14, 'epoch': 24}
+full replay 22
+real 211 v1/v2 4 4
+missing aligned_s 0
+missing aligned 2
+missing drop1 2
+missing drop2 2
+[('TOI-1611.01', [], ['no moon transit once timing variations beyond noise are aligned out']), ('TOI-1859.01', ["no moon transit once each transit's own timing and duration are taken out"], []), ('TOI-2548.01', ['Pandora signal vanishes without the two strongest transits'], []), ('TOI-4492.01', [], ['no signal (v2 detection: moon evidence inconsistent across transits)']), ('TOI-1267.01', [], []), ('TOI-1751.01', [], [])]
+moons missing required 2
+full rejections                                                                                                                     test  any  alone
+           untestable: missing results for cancelled Pandora reruns (cosine, depth, gp, sap, seed2, seed3, w3, w6, wide)   66     66
+untestable: missing results for cancelled Pandora reruns (aligned_s, cosine, depth, gp, sap, seed2, seed3, w3, w6, wide)    2      2
+alone and any 14 27
+controls missing required 10
+full rejections                                                                                                                     test  any  alone
+           untestable: missing results for cancelled Pandora reruns (cosine, depth, gp, sap, seed2, seed3, w3, w6, wide)   17     17
+untestable: missing results for cancelled Pandora reruns (aligned_s, cosine, depth, gp, sap, seed2, seed3, w3, w6, wide)   10     10
+alone and any 21 27
+controls_constant_final.csv 2 0
+controls_constant_survivors.csv 15 8
+controls_constant_v2survivors.csv 2 1
+controls_transit_final.csv 33 7
+controls_transit_ttv.csv 19 5
+controls_transit_v2survivors.csv 10 3
+Empty DataFrame
+Columns: [pid, seed, dlnz, stage, why]
+Index: []
+TOI-1859.01 True True drop1,drop2 {'wide': nan, 'depth': 177.37113526844814, 'gp': 211.8940911780228, 'w3': 187.45635715136268, 'w6': 157.43461033525637, 'cosine': 181.06601537137567, 'sap': 107.10901630462058, 'seed3': 177.9322554692585, 'seed2': 169.9147900551875, 'wing': -0.4454381083705812, 'aligned_s': 8.783407009262191}
+TOI-2548.01 True True drop1 {'wide': nan, 'depth': 10.516094482553342, 'gp': 6.014099808035098, 'w3': 20.09815951698363, 'w6': 10.166619445069585, 'cosine': 2121.248971454722, 'sap': 22.610378618448067, 'seed3': 13.268522914844311, 'seed2': 17.95236185442309, 'wing': -0.34539572307892286, 'aligned_s': 18.530325306071973}
+TOI-1267.01 False False  {'wide': nan, 'depth': nan, 'gp': nan, 'w3': 0.009744904511535424, 'w6': nan, 'cosine': nan, 'sap': nan, 'seed3': nan, 'seed2': nan, 'wing': nan, 'aligned_s': -0.3042422646722116}
+TOI-1751.01 False False  {'wide': nan, 'depth': nan, 'gp': nan, 'w3': -3.3911924908188666, 'w6': nan, 'cosine': nan, 'sap': nan, 'seed3': nan, 'seed2': nan, 'wing': nan, 'aligned_s': 0.06635744988034276}
+moons entire diff missing [('TOI-5401.01', None), ('TOI-1573.01', None)]
+controls entire diff missing [('TOI-1267.01', 'controls_constant_survivors.csv'), ('TOI-1456.01', 'controls_transit_final.csv'), ('TOI-1456.01', 'controls_transit_final.csv'), ('TOI-1456.01', 'controls_transit_final.csv'), ('TOI-1456.01', 'controls_transit_final.csv'), ('TOI-1456.01', 'controls_transit_final.csv'), ('TOI-1456.01', 'controls_transit_final.csv'), ('TOI-1859.01', 'controls_transit_v2survivors.csv'), ('TOI-1859.01', 'controls_transit_v2survivors.csv'), ('TOI-1859.01', 'controls_transit_v2survivors.csv')]
+fold rules ['TOI-1859.01', 'TOI-2548.01', 'TOI-1267.01', 'TOI-1751.01']
+fold rules ['TOI-1859.01', 'TOI-2548.01', 'TOI-1267.01', 'TOI-1751.01']
+fold rules ['TOI-1859.01', 'TOI-2548.01', 'TOI-1267.01', 'TOI-1751.01']
+fold rules ['TOI-1859.01', 'TOI-2548.01', 'TOI-1267.01', 'TOI-1751.01']
+fold rules ['TOI-1859.01', 'TOI-2548.01', 'TOI-1267.01', 'TOI-1751.01']
+incomplete TOI-1859.01 []
+low ['no moon transit once timing variations beyond noise are aligned out']
+boundary []
+invalid values loaded 9.0 2.0
+swapped gate rejects 0
+actual gate rejects 3
+survivors missing actual aligned_s 2
+survivors missing actual aligned_s 10
+direct control rejection 24 81
+direct holdout rejection 2
+paired placements 186 116
+gate paired gains and losses {False: {'pass': 9, 'reject': 0}, True: {'pass': 20, 'reject': 2}}
+missing Q pass
+different-mode jobs left []
+different evaluator accepted code:e535084281765005
+results_kepler2_rerun
+archived, evaluator code:e535084281765005 code:e535084281765005
+overlap set()
+injections_lowmass_giants.csv 0
+injection_outcomes.csv 0
+e2e_injections.csv 0
+P_epoch fold range [3.082698298357102e-08, 3.1263703374635065e-10, 6.904367304199691e-11, 5.855191067931102e-10, 3.4632086765482467e-10]
+gate matches True
+jackknife matches True
+per_statistic matches True
+differential_screen matches True
+N 430 A [('z', 241, 247), ('group', 237, 245), ('epoch', 238, 247), ('bump', 242, 249)]
+gate {'kept': 240, 'total': 249, 'hosts': 49, 'fraction': 0.963855421686747, 'ci95_trials': [0.9324974978265385, 0.9833415542464675], 'mean_host_fraction': 0.9779066171923315} jackknife 239 B {'possible_signals': 259, 'n_unscored': 133, 'coverage': {'pending': 128, 'screened': 126, 'incomplete_reruns': 5}, 'retention': {'kept': 67, 'total': 126, 'hosts': 42, 'fraction': 0.5317460317460317, 'ci95_trials': [0.44080704249657343, 0.6211587060232078], 'mean_host_fraction': 0.44594671201814057}, 'aligned_s_any': 13, 'aligned_s_alone': 7}
+gate matches True
+jackknife matches True
+per_statistic matches True
+differential_screen matches True
+N 58 A [('z', 29, 29), ('group', 29, 29), ('epoch', 29, 29), ('bump', 29, 29)]
+gate {'kept': 29, 'total': 29, 'hosts': 8, 'fraction': 1.0, 'ci95_trials': [0.8805551309304973, 1.0], 'mean_host_fraction': 1.0} jackknife 29 B {'possible_signals': 29, 'n_unscored': 0, 'coverage': {'screened': 29}, 'retention': {'kept': 22, 'total': 29, 'hosts': 8, 'fraction': 0.7586206896551724, 'ci95_trials': [0.5645996540114667, 0.8970164492273827], 'mean_host_fraction': 0.6696428571428572}, 'aligned_s_any': 3, 'aligned_s_alone': 1}
+            gate            det_candidate
+            size <lambda_0>           sum
+pid                                      
+KOI-1275.01    2          0             2
+KOI-1335.01    6          0             6
+KOI-2076.01    3          0             3
+KOI-2674.01    7          0             7
+KOI-401.02     4          0             4
+KOI-5706.01    1          0             1
+KOI-791.01     5          0             5
+KOI-891.01     1          0             1
+          aligned_alone  kept
+tic                          
+3217264               0     2
+4155328               0     5
+7663691               0     0
+8022489               0     6
+8583696               0     1
+9517393               1     2
+9715631               0     1
+12644822              0     5
+all-success host loss upper endpoint 0.36941664755281933
+radius  injected  detection_errored  signal_old  signal_v2  stage_b_eligible  stage_b_missing  stage_b_screened  stage_b_pending  stage_b_errored  stage_b_no_signal  pass_old  rejected_old  untestable_old  errored_old  no_signal_old  pass_v2  rejected_v2  untestable_v2  errored_v2  no_signal_v2  pass_v2_missing_reruns
+   all       430                  0         253        256               259              128               131              128                0                  0        57            70               1            0              3       71           55              2           0             3                       2
+           stage_b_eligible  stage_b_missing  pass_v2
+r_moon_re                                            
+1.0                       2                0        0
+2.0                      77               36       19
+3.0                      76               40       17
+4.0                      59               34       17
+6.0                      45               18       18
+                                   pid         record
+                                  size nunique  count
+source                                               
+controls_constant_final.csv         84       7     23
+controls_constant_survivors.csv     36       3     13
+controls_constant_v2survivors.csv   48       4      1
+controls_transit_final.csv         130      13     85
+duplicates 0 0
+strong no record 3
+moons 131 v1/v2 57 71
+missing aligned_s 4
+missing aligned 4
+missing drop1 4
+missing drop2 5
+controls 122 v1/v2 21 36
+missing aligned_s 0
+missing aligned 0
+missing drop1 0
+missing drop2 0
+passes by pid {'KOI-94.02': 9, 'KOI-560.01': 8, 'KOI-271.01': 6, 'KOI-3407.01': 4, 'KOI-351.01': 4, 'KOI-1783.02': 2, 'KOI-125.01': 2, 'KOI-319.01': 1}
+gate 121 {'z': 29, 'group': 32, 'epoch': 33}
+full replay 0
+real 383 v1/v2 3 5
+missing aligned_s 0
+missing aligned 0
+missing drop1 0
+missing drop2 0
+[('KOI-125.01', [], []), ('KOI-1332.03', ["no moon transit once each transit's own timing and duration are taken out"], []), ('KOI-1779.02', [], ['no signal (v2 detection: moon evidence inconsistent across transits)']), ('KOI-1831.03', ['Pandora signal vanishes without the two strongest transits'], []), ('KOI-2768.02', [], []), ('KOI-351.01', ['Pandora signal vanishes without the strongest transit', 'moon transit rests on one transit'], [])]
+moons missing required 2
+full rejections                                                                                                                     test  any  alone
+           untestable: missing results for cancelled Pandora reruns (cosine, depth, gp, sap, seed2, seed3, w3, w6, wide)   67     67
+                                                                                                         simultaneous GP    1      1
+untestable: missing results for cancelled Pandora reruns (aligned_s, cosine, depth, gp, sap, seed2, seed3, w3, w6, wide)    1      1
+alone and any 7 13
+controls missing required 0
+full rejections                                                                                                          test  any  alone
+untestable: missing results for cancelled Pandora reruns (cosine, depth, gp, sap, seed2, seed3, w3, w6, wide)   36     36
+alone and any 12 15
+controls_constant_final.csv 23 4
+controls_constant_survivors.csv 13 13
+controls_constant_v2survivors.csv 1 0
+controls_transit_final.csv 84 16
+            pid  seed         dlnz      stage        why
+107  KOI-921.02  7000  1562.855147  detection  no signal
+114  KOI-921.02  7007   241.413279  detection  no signal
+34   KOI-271.01  7001     5.280432  detection  no signal
+KOI-125.01 True True nan {'wide': nan, 'depth': 80.08038378860965, 'gp': 56.91401931393193, 'w3': 18.24795728929189, 'w6': 39.80641795539259, 'cosine': 181.6677563875378, 'sap': 125.00212417468356, 'seed3': 90.37509355998144, 'seed2': 60.1485386524198, 'wing': 98.73747747832954, 'aligned_s': 79.10637725504375}
+KOI-1332.03 True True drop1,drop2 {'wide': nan, 'depth': 13.930219625723169, 'gp': 13.529457264805387, 'w3': 13.915727122489784, 'w6': 14.14865260993372, 'cosine': 19.07330097559128, 'sap': 6.887612706998993, 'seed3': 11.595396130835923, 'seed2': 16.919283380382126, 'wing': -0.5366662220384626, 'aligned_s': 7.722214754371976}
+KOI-1831.03 True True drop1 {'wide': nan, 'depth': 5.5157463524753325, 'gp': 8.383218729821238, 'w3': 7.042069049458291, 'w6': 9.348454850015685, 'cosine': 13.151198784662427, 'sap': 7.278343144310384, 'seed3': 6.461557733441282, 'seed2': 8.283613101408775, 'wing': -0.6903104255236201, 'aligned_s': 5.096969369410488}
+KOI-2768.02 True True nan {'wide': nan, 'depth': 12.509744862579735, 'gp': 11.249113309932, 'w3': 8.178636432804296, 'w6': 14.53172778306964, 'cosine': 8.215200452470185, 'sap': 11.6871045407255, 'seed3': 14.752059888928557, 'seed2': 17.431615218066327, 'wing': 0.2660620549625605, 'aligned_s': 6.0405808061515245}
+KOI-351.01 True True  {'wide': nan, 'depth': 580.6171155032773, 'gp': 585.452074727822, 'w3': 698.5407048028735, 'w6': 444.3041921695987, 'cosine': 784.5492794336412, 'sap': 69.9741195029028, 'seed3': 583.4557426762741, 'seed2': 581.1481867202478, 'wing': -0.8674142640659284, 'aligned_s': 9.09726350041575}
+moons entire diff missing [('KOI-192.01', None), ('KOI-3663.01', None)]
+controls entire diff missing []
+fold rules ['KOI-125.01', 'KOI-1332.03', 'KOI-1831.03', 'KOI-2768.02', 'KOI-351.01']
+fold rules ['KOI-125.01', 'KOI-1332.03', 'KOI-1831.03', 'KOI-2768.02', 'KOI-351.01']
+fold rules ['KOI-125.01', 'KOI-1332.03', 'KOI-1831.03', 'KOI-2768.02', 'KOI-351.01']
+fold rules ['KOI-125.01', 'KOI-1332.03', 'KOI-1831.03', 'KOI-2768.02', 'KOI-351.01']
+fold rules ['KOI-125.01', 'KOI-1332.03', 'KOI-1831.03', 'KOI-2768.02', 'KOI-351.01']
+incomplete KOI-125.01 []
+low ['no moon transit once timing variations beyond noise are aligned out']
+boundary []
+invalid values loaded 9.0 2.0
+swapped gate rejects 15
+actual gate rejects 5
+survivors missing actual aligned_s 2
+survivors missing actual aligned_s 0
+direct control rejection 33 121
+direct holdout rejection 0
+paired placements 298 168
+gate paired gains and losses {True: {'pass': 29}}
+missing Q pass
+different-mode jobs left []
+different evaluator accepted code:e535084281765005

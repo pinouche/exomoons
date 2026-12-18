@@ -25,7 +25,8 @@ if __name__ == "__main__":
     lcp = dict(lcp, time=vet.align_transits(lcp["time"], c["trans"], row, g["T14"]))
     light = dict(priors, M_moon=pandora.Uniform(0.0, vet.LIGHT_MASS_FRACTION * priors["M_planet"].lo))
     like = search.planet_likelihood(lcp, cad, sector, g["P"])
-    det = pandora.detect(like, light, recall=0.95, threads=1)
+    from exomoons.pandora_adapter import detect
+    det = detect(like, light, recall=0.95, threads=1)
     bm, bp = det["best"]["moon"], det["best"]["planet"]
     fm, fp = model_flux(like, bm), model_flux(like, bp)
     bm0 = dict(bm, r_moon=0.0)

@@ -1,0 +1,6 @@
+radius,n,pending,hosts,kept,equal_host,lower,upper,interval
+1.0,6,0,3,0,0.0,0.0,0.7841002756996854,"Hoeffding, independent hosts, resolved cases only"
+2.0,86,0,43,1,0.023255813953488372,0.0,0.23036435347047624,"Hoeffding, independent hosts, resolved cases only"
+3.0,58,0,29,1,0.017241379310344827,0.0,0.2694344995545659,"Hoeffding, independent hosts, resolved cases only"
+4.0,39,0,20,6,0.14166666666666666,0.0,0.44534739762081926,"Hoeffding, independent hosts, resolved cases only"
+6.0,30,0,15,12,0.3666666666666666,0.016006363138501956,0.7173269701948313,"Hoeffding, independent hosts, resolved cases only"

@@ -1,5 +1,11 @@
 # Exomoon search in TESS and Kepler data
 
+**Post-audit development version.** The reference results below were generated with earlier code.
+Changes to the moon prior, evidence integration, exposure integration, timing limits and screening
+require new fits, training-only recalibration and independent validation. Use a fresh
+`EXOMOONS_RESULTS_DIR` with its own inputs and explicit manifest. Keep reference products separate.
+See [repair status and targeted replays](audit/REPAIRS.md).
+
 Targeted search for exomoon signatures around known transiting planets and planet candidates. Runs, chosen
 with the environment variable `EXOMOONS_RUN`:
 
@@ -20,7 +26,7 @@ of cadences above the trend (`clip_run_max_s` in `config.py`), and the final scr
 `results_kepler2/SUMMARY.md` and `results_all2/SUMMARY.md`.
 
 **Default TESS run** (`all2_rerun`, write-up `results_all2_rerun/SUMMARY.md`): the analysis as Codex performed it
-on 2026-12-01 — every star searched again from its raw light curves with the current code, then screened and tested
+on 2026-12-01 — every star searched again from its raw light curves with the December 1 code, then screened and tested
 end to end, with `results_all2/` kept as the published record it is compared with. `all2`'s settings, plus two inputs
 kept in the results directory, so no environment overrides are needed: the corrected manifest
 `lightcurve_manifest.csv` (genuine single-sector light curves only; `data/manifest_all.csv` listed 818 multi-sector
@@ -46,7 +52,7 @@ duration test removes the transit that lowers the refitted chi-square most (leve
 statistic, so a probability that underflows to zero still calibrates; a screening retry reports the higher-budget
 refit even when it lowers the evidence; the strongest-transit refits need two covered transits left; planet-only
 controls recover their ephemeris from the synthetic light curve. Added after the run: near-threshold screening
-decisions by the median of 5 seeds (`search.SEED_MEDIAN`; `EXOMOONS_SEED_MEDIAN=0` gives the rule the run used).
+decisions by the median of 5 seeds (`search.SEED_MEDIAN`; `EXOMOONS_SEED_MEDIAN=0` disables the near-threshold repeats).
 
 **Reference Kepler run** (`EXOMOONS_RUN=kepler2_rerun`, write-up `results_kepler2_rerun/SUMMARY.md`): the same
 procedure for Kepler, started by Codex on 2026-12-01, with `results_kepler2/` as the published record. `kepler2`'s data
@@ -91,10 +97,11 @@ with per-fold star IDs, pooled and equally weighted host retention, and coverage
 For prospective validation, select a reference run with `EXOMOONS_RUN` and execute the following from the repo root. The
 selection records the trial list, development star IDs, calibration parameters and switches in `v2/holdout/protocol.json`
 before injection outcomes are generated. Both stages use that snapshot. Every outcome row also records a code version:
-a hash of `src/exomoons/*.py`, the five scripts that produce and score the holdout, and the Pandora version. A stage
+a hash of `src/exomoons/*.py`, the five scripts that produce and score the holdout, the lockfile and the Pandora version. A stage
 does not resume rows from other code, and the evaluation rejects detection and screening rows from different code.
-Run the stages from a copy of the code when the working tree may change during the run. Stage B runs the quick checks
-and v2-specific refits, and the report counts unscored trials. The study skips shared and v1-only refits.
+New protocols bind the raw data, summaries and ranked table at selection. Stage B includes shared and v2
+refits and reports bounds over all planned placements. Older differential protocols skipped shared refits.
+Both designs omit v1-only refits for prospective v2 evaluation.
 
 ```sh
 uv run python scripts/gauntlet_v2_e2e.py select-holdout 1
@@ -116,10 +123,10 @@ uncertainty is wider.
 | `aligned_s` alone rejects | 1/29 (0.1–18%) | 5/31 (5.5–34%), five stars |
 | All differential screening checks pass | 22/29 | 19/31 |
 
-The holdout is too small to confirm a 2% loss per statistic. It rules out losses above about 12% on Kepler and
-21% for the TESS epoch statistic. It reproduces the gate's gain over the jackknife on TESS. It does not support the
+The holdout is too small to confirm a 2% loss per statistic. The independent-trial intervals
+cannot establish host-population loss limits. The gate kept more injections than the jackknife on TESS. It does not support the
 `aligned_s` exception on TESS. Development (14/121, 11.6%) and holdout (5/31) both place its lone cost above 5%. On
-Kepler, the pooled cost is 8/160 (5.0%, 2.2–9.6%). Other screening losses come from general flags. In TESS, the
+Kepler, the descriptive pooled cost of 8/160 combines development and holdout. Other screening losses come from general flags. In TESS, the
 archive TTV flag rejects all five moons injected on TOI-791.01. The switches stay as frozen. Any change needs a new
 protocol and new stars.
 
@@ -201,7 +208,7 @@ density-cap integrations use its private sampler interface.
 
 - **Light curves**: SPOC PDCSAP flux (2-min) with lightkurve's default quality mask; TESS-SPOC or QLP
   full-frame-image flux (30 min in sectors 1-26, 10 min in 27-55, 200 s from 56) as fallback. Normalised
-  per sector. Transit models and Pandora average over each exposure (5 sub-exposures for 10 min and longer).
+  per sector. Transit models and Pandora average over each exposure (midpoint spacing at most 60 seconds).
 - **One depth across data products** (`dilution.py`): the products correct for light from neighbouring
   stars differently, so a transit can be shallower in one product (early QLP sectors: often 0.4-0.5x the
   SPOC depth). Each (product, cadence) group whose depth differs from SPOC 2-min by more than 3 sigma and
@@ -209,23 +216,22 @@ density-cap integrations use its private sampler interface.
 - **Detrending**: Pandora's `prepare_lightcurve` (wotan biweight, window 4 x T14, transit masked; noise
   with a red-noise factor beta). Other planets' transits are removed first.
 - **TTV / TDV**: each transit is fitted with the global transit shape (shift, stretch, depth, local
-  line). Errors are the larger of the curvature error and the profile-likelihood width over the full
-  search range. Chi-square tests against a linear ephemeris / constant duration, with errors
+  line). Errors are the larger of the curvature error and the joint grid profile width over timing and stretch. Chi-square tests against a linear ephemeris / constant duration, with errors
   calibrated on the population of single-planet systems and a leave-one-out check. The population
   scale brings the median chi-square CDF to 0.5 when inflation is needed, including scales above 50.
 - **Stacking test (orbital sampling effect)**: the flux around the planet's transits is stacked in the
   planet's frame and fitted with the average moon-dip profile (arcsine-distributed moon positions)
   for moon distances up to 0.49 Hill radii. The null distribution comes from the same light curve
   stacked at transit-free times.
-- **Photodynamical test**: Pandora 2.1 `detect` (planet+moon vs planet-only Bayes factor with an epoch
+- **Photodynamical test**: the repository’s Pandora 2.1 adapter (planet+moon vs planet-only Bayes factor with an epoch
   jackknife; candidate at ln B > 3 with the jackknife passed), then Pandora's full `NestedSampler` for
   candidates that survive vetting.
 - **Planet mass**: use a measured catalog mass when available. Otherwise, use the fitted radius with
   the Chen & Kipping relation and a continuous transition to a Jupiter-mass fallback from 10 to 14 Earth
   radii. The same mass sets the moon-mass prior and the Hill radius. Existing search products record
   the mass used at fit time, so applying the updated prior to those targets requires a new search.
-- **Moon-specific evidence** (vetting, added in the full-archive run): Pandora's moon may weigh up to half
-  the planet whatever its radius, so changes in the planet's own transit times or shape can earn a large
+- **Moon-specific evidence** (vetting, added in the full-archive run): independent uniform priors allow mass up to half the nominal
+  planet mass and radius from zero to 0.7 times the nominal planet radius. The sampled mass ratio can reach one, so changes in the planet's own transit times or shape can earn a large
   Bayes factor with an impossibly dense moon (HD 332231 b: 25 Earth masses inside 1 Earth radius). A
   Pandora signal must therefore also hold with a massless moon on the light curve with every transit
   moved onto the linear ephemeris (shifted by its O-C, in-transit part scaled to the template duration),
@@ -279,8 +285,7 @@ density-cap integrations use its private sampler interface.
   (`scripts/depth_rerun.py`: 0 of 10 TESS and 1 of 30 Kepler passing moons lost). It removes 5 of 16 TESS and 2 of 13
   Kepler survivors. Depth-matched planet-only fakes (`planet_only_fpr.py`, `FPR_DEPTH_MATCH=1`) give each fake the
   real transit's per-sector depth; the constant-depth fakes cannot reproduce such changes.
-- **Depths no moon explains** (vetting, added in the full-archive run): a moon can deepen a transit by at
-  most ~49% (radius <= 0.7 planet radii) but cannot remove it, and its extra depth changes from transit to
-  transit. Flagged: covered epochs shallower than (deeper half) / 1.49 at > 5 sigma, including epochs the
-  per-transit fits drop for lacking a 5-sigma depth; and depth steps between sectors (> 5 sigma) while
-  the transits within each sector agree (aperture or contamination changes).
+- **Depth consistency** compares each covered epoch and eligible sector with the remaining observations.
+  The nominal depth envelope uses a factor of 1.49. Bonferroni correction covers both directions and the
+  comparisons in each call. The model assumes independent Gaussian depth errors. Depth steps between
+  sectors are checked separately. Correlated noise and uncertain transit times require empirical calibration.

@@ -4,9 +4,8 @@ per-transit fits, moon-wing stack) run on each instrument separately, with the p
 instrument's epoch.
 
 Run under EXOMOONS_RUN=kepler2 with EXOMOONS_RESULTS_DIR=results_multi (first-pass rule of the final runs,
-two transits enough). Pandora's planet+moon vs planet-only test runs only where the reference run of that
-instrument did not already run it (all K2 planets; Kepler planets outside the Kepler run's P >= 10 d sample); the
-reference runs' numbers are used otherwise (same code, data and seed).
+two transits enough). Each instrument gets a fresh Pandora fit. Historical reference fits had different
+priors, integration and sampler settings.
 
     python -m exomoons.multi_lc WORKERS [instr ...]
 Products: results_multi/products/<planet>/<instrument>/{summary.json, transits.csv, stack.npz}
@@ -22,6 +21,7 @@ import numpy as np
 import pandas as pd
 
 from . import multi, ose, search, transit as tr, ttv
+from .pandora_adapter import detect
 from .config import DATA, ROOT
 from .physics import M_EARTH, R_SUN, mass_from_radius
 
@@ -204,7 +204,7 @@ def analyse_planet(p, g, lcd, keep, note, run_pandora, seed=1):
         warnings.simplefilter("ignore")
         lcp = pandora.prepare_lightcurve(t, flux, t0=T0ref, period=g["P"], duration=g["T14"], priors=priors,
                                          **search.prep_kw_for(p, g, priors))
-    if len(lcp["time_all"]) != len(t):
+    if not np.array_equal(lcp["time_all"], t):
         raise RuntimeError("prepare_lightcurve changed the time array")
     out.update(beta=lcp["beta"], sigma_ppm=1e6 * lcp["sigma"], fit_halfwidth_d=lcp["settings"]["fit_halfwidth"],
                n_cadences=int(len(np.unique(cad))))
@@ -238,7 +238,7 @@ def analyse_planet(p, g, lcd, keep, note, run_pandora, seed=1):
     if run_pandora and room and len(epochs) >= 2:
         like = search.planet_likelihood(lcp, cad, sector, g["P"])
         try:
-            det = pandora.detect(like, priors, recall=0.95, threads=1, seed=seed)
+            det = detect(like, priors, recall=0.95, threads=1, seed=seed)
             jk = det["jackknife"]
             out.update(dlnz=det["dlnz"], dlnz_err=det["dlnz_err"], det_candidate=det["candidate"],
                        jk_passed=jk["passed"], jk_top_share=jk["top_share"], pandora_source="multi")
@@ -251,31 +251,8 @@ def analyse_planet(p, g, lcd, keep, note, run_pandora, seed=1):
     return out, rows, stack, win
 
 
-def reference_pandora(instr, p_row):
-    """The reference run's Pandora numbers for this planet, if that run searched it."""
-    cfg = INSTR[instr]
-    if cfg["ref"] is None or not isinstance(p_row.get(cfg["ref_key"]), str):
-        return None
-    f = cfg["ref"] / "search" / search.safe_name(p_row[cfg["ref_key"]]) / "summary.json"
-    if not f.exists():
-        return None
-    s = json.loads(f.read_text())
-    row = s["row"]
-    if row.get("dlnz") is None or not np.isfinite(row.get("dlnz", np.nan)):
-        return dict(pandora_source="reference", ref_status=row.get("status"),
-                    det_skipped=row.get("det_skipped") or row.get("moon_tests_skipped"))
-    out = dict(pandora_source="reference", dlnz=row["dlnz"], dlnz_err=row.get("dlnz_err"),
-               det_candidate=row.get("det_candidate"), jk_passed=row.get("jk_passed"),
-               jk_top_share=row.get("jk_top_share"), det_best=s["extra"].get("det_best"))
-    for k, v in row.items():
-        if k.startswith("moon_") and k.endswith("_med"):
-            out[k] = v
-    return out
-
-
-def job(instr, star, pids):
+def job(instr, star, pids, input_hash=None):
     _use(instr)
-    smp = _C.setdefault("sample", pd.read_csv(multi.OUT / "sample.csv").set_index("pid"))
     res = []
     try:
         st = search.star_setup(star)
@@ -285,19 +262,17 @@ def job(instr, star, pids):
         return [dict(pid=pid, instr=instr, star=star, status="no_data") for pid in pids]
     for pid in pids:
         t0 = time.time()
-        row = dict(pid=pid, instr=instr, star=star, dil_applied=st["dil"].get("dil_applied"))
+        row = dict(pid=pid, instr=instr, star=star, input_hash=input_hash, dil_applied=st["dil"].get("dil_applied"))
         g, why = st["fits"].get(pid, (None, "not_fitted"))
         if g is not None:
             row.update({f"g_{k}": v for k, v in g.items()})
         row["status"] = why
+        rows = stack = None
         if why == "ok":
             p = st["pl"][st["pl"].pid == pid].iloc[0]
-            ref = reference_pandora(instr, smp.loc[pid].to_dict() | {"pid": pid}) if pid in smp.index else None
             keep, note = search.planet_keep(pid, st)
             try:
-                out, rows, stack, win = analyse_planet(p, g, st["lcd"], keep, note, run_pandora=ref is None)
-                if ref is not None:
-                    out.update(ref)
+                out, rows, stack, win = analyse_planet(p, g, st["lcd"], keep, note, run_pandora=True)
                 row.update(out)
                 d = PROD / search.safe_name(pid) / instr
                 d.mkdir(parents=True, exist_ok=True)
@@ -313,23 +288,44 @@ def job(instr, star, pids):
         row["wall_s"] = time.time() - t0
         d = PROD / search.safe_name(pid) / instr
         d.mkdir(parents=True, exist_ok=True)
-        (d / "summary.json").write_text(json.dumps(search._jsonable(row), indent=1, default=str))
+        if row["status"] != "ok" or not rows:
+            (d / "transits.csv").unlink(missing_ok=True)
+        if row["status"] != "ok" or stack is None:
+            (d / "stack.npz").unlink(missing_ok=True)
+        if row["status"] != "ok":
+            (d / "window.npz").unlink(missing_ok=True)
+        tmp = d / "summary.tmp"
+        tmp.write_text(json.dumps(search._jsonable(row), indent=1, default=str))
+        tmp.replace(d / "summary.json")
         res.append({k: v for k, v in row.items() if k not in ("det_best", "traceback")})
     return res
 
 
 def plan(instrs):
     smp = pd.read_csv(multi.OUT / "sample.csv")
+    from .provenance import digest, run_identity, photometry_identity
+    base = digest(run_identity(), (multi.OUT / "coverage.csv").read_text())
     jobs = []
     for instr in instrs:
+        manifest = manifest_for(instr)
+        paths = manifest.groupby("tic").path.agg(list)
+        fingerprint = digest(base, instr, manifest.to_csv(index=False))
         cfg = INSTR[instr]
         flag = "use_k2" if instr in ("k2", "k2e") else f"use_{instr}"
         sub = smp[smp[flag] & smp[cfg["star"]].notna()]
         for star, grp in sub.groupby(cfg["star"]):
-            done = [pid for pid in grp.pid if (PROD / search.safe_name(pid) / instr / "summary.json").exists()]
+            identity = digest(fingerprint, photometry_identity(paths.get(star, [])))
+            done = []
+            for pid in grp.pid:
+                summary = PROD / search.safe_name(pid) / instr / "summary.json"
+                if summary.exists():
+                    row = json.loads(summary.read_text())
+                    if (row.get("input_hash") == identity and row.get("status") == "ok"
+                            and not row.get("det_skipped") and (summary.parent / "window.npz").exists()):
+                        done.append(pid)
             todo = [pid for pid in grp.pid if pid not in done]
             if todo:
-                jobs.append((instr, int(star), todo))
+                jobs.append((instr, int(star), todo, identity))
     return jobs
 
 

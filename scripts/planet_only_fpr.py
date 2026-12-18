@@ -34,7 +34,8 @@ def planet_factor(g, rs, ms, mp_kg, shift):
     def factor(t, cad):
         t = np.ascontiguousarray(t, dtype=float)
         cad = np.asarray(cad, float)
-        k = 5 if cad.max() >= 600 else 1
+        from exomoons.transit import exposure_factor
+        k = exposure_factor(cad)
         off = (np.arange(k) + 0.5 - k / 2) / k
         ts = np.ascontiguousarray((t[:, None] + off[None, :] * (cad[:, None] / 86400)).ravel())
         _, _, f0 = pandora.pandora_flux(*common, 0.0, 1.0, 0.0, 0.0, 90.0, 0.0, 0.0, 0.0, g["P"], k, 0.0, 1.0, ts)
@@ -122,8 +123,7 @@ def job(args):
     pid, shift, seed = args
     t0 = time.time()
     out = dict(pid=pid, shift_d=shift, seed=seed, depth_matched=DEPTH_MATCH, depth_test_mode=DEPTH_TEST)
-    if TRANSIT_MATCH:
-        out["transit_matched"] = True
+    out["transit_matched"] = TRANSIT_MATCH
     try:
         c = vet._context(pid)
         p, g, lcd, row = c["p"], c["g"], c["lcd"], c["row"]
@@ -191,6 +191,9 @@ if __name__ == "__main__":
         jobs = [j for j in jobs if (j[0], str(j[2])) in want]
         if len(jobs) != len(want):
             raise ValueError("Some requested planet-only placements are absent")
+    from exomoons.provenance import run_identity, digest
+    base = run_identity("planet_only_fpr.py")
+    hashes = {p: digest(base, (search.OUT / search.safe_name(p) / "summary.json").read_text()) for p in pids}
     outp = RESULTS / outname
     rows = []
     if os.environ.get("FPR_RESUME") == "1" and outp.exists():
@@ -202,10 +205,12 @@ if __name__ == "__main__":
                 continue
             trial = previous.loc[pid, seed]
             if (not np.isclose(trial.shift_d, shift, atol=1e-10, rtol=0)
+                    or trial.get("input_hash") != hashes[pid]
+                    or trial.get("transit_matched") != TRANSIT_MATCH
                     or trial.depth_matched != DEPTH_MATCH or trial.depth_test_mode != DEPTH_TEST):
                 raise ValueError(f"Existing control differs from the requested design for {pid}, seed {seed}")
             errors = trial.filter(regex=r"^error($|_)").dropna()
-            if len(errors) or str(trial.status).startswith("error"):
+            if len(errors) or pd.notna(trial.get("det_skipped")) or str(trial.status).startswith("error"):
                 remaining.append((pid, shift, seed))
             else:
                 rows.append(dict(pid=pid, seed=seed, **trial.to_dict()))
@@ -217,7 +222,8 @@ if __name__ == "__main__":
     with ProcessPoolExecutor(workers, mp_context=mp.get_context("spawn")) as ex:
         futs = [ex.submit(job, j) for j in jobs]
         for i, fut in enumerate(as_completed(futs), 1):
-            rows.append(fut.result())
+            result = fut.result()
+            rows.append(dict(result, input_hash=hashes[result["pid"]]))
             if i % 10 == 0 or i == len(jobs):
                 tmp = outp.with_suffix(".tmp")
                 pd.DataFrame(rows).to_csv(tmp, index=False)
@@ -231,6 +237,6 @@ if __name__ == "__main__":
         cand = assessed.get("det_candidate", pd.Series(index=assessed.index, dtype=bool)).eq(True)
         al = s.get("cand_aligned", pd.Series(False, index=s.index)).fillna(False).astype(bool)
         wi = s.get("cand_wing", pd.Series(False, index=s.index)).fillna(False).astype(bool)
-        print(f"{pid}: {len(s)} placements, {len(assessed)} tested; false moons {int(cand.sum())} ({cand.mean():.1%}); "
+        print(f"{pid}: {len(s)} placements, {len(assessed)} tested; first-look triggers among tested {int(cand.sum())} ({cand.mean():.1%}); "
               f"of those passing the aligned test {int((cand & al).sum())}, outside the transit {int((cand & wi).sum())}",
               flush=True)

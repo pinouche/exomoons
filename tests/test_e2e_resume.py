@@ -85,10 +85,10 @@ class InjectionResumeTests(TestCase):
         def worker(args):
             return dict(stage="screening", parts_mode="full", rule_version=e2e.screening_rule_version())
 
-        self.assertEqual(self.run_with_worker(e2e, worker), [7000])
+        self.assertCountEqual(self.run_with_worker(e2e, worker), [7000, 7001])
         self.assertEqual(pd.read_csv(path).set_index("seed").loc[7000, "rule_version"], "v1")
         with mock.patch.object(config, "GAUNTLET", "v2"):
-            self.assertEqual(self.run_with_worker(e2e, worker), [7000])
+            self.assertCountEqual(self.run_with_worker(e2e, worker), [7000, 7001])
             self.assertEqual(pd.read_csv(path).set_index("seed").loc[7000, "rule_version"], gauntlet2.rule_version())
             self.assertEqual(self.run_with_worker(e2e, worker), [])
 
@@ -111,12 +111,27 @@ class InjectionResumeTests(TestCase):
 
         with mock.patch.object(gauntlet2, "confirmed_pids", return_value={"host"}):
             with mock.patch.object(v2, "DIFF_ONLY", True):
-                self.assertEqual(self.run_with_worker(v2, worker, "screen"), [])
+                self.assertCountEqual(self.run_with_worker(v2, worker, "screen"), [7000, 7001])
             with mock.patch.object(v2, "DIFF_ONLY", False):
-                self.assertEqual(self.run_with_worker(v2, worker, "screen"), [7000])
+                self.assertCountEqual(self.run_with_worker(v2, worker, "screen"), [7000, 7001])
                 saved = pd.read_csv(path).set_index("seed")
                 self.assertTrue(saved.index.is_unique)
                 self.assertEqual(saved.loc[7000, "parts_mode"], "full")
                 self.assertEqual(self.run_with_worker(v2, worker, "screen"), [])
                 with mock.patch.dict(gauntlet2.ON, cap=not gauntlet2.ON["cap"]):
                     self.assertCountEqual(self.run_with_worker(v2, worker, "screen"), [7000, 7001])
+
+    def test_plan_shrink_and_same_id_new_geometry(self):
+        def worker(_):
+            return dict(stage="detection",why="no signal",rule_version="v1")
+        self.run_with_worker(e2e,worker)
+        plan = self.results/"plan.csv"
+        pd.DataFrame(self.trials[:1]).to_csv(plan,index=False)
+        with mock.patch.dict(os.environ,E2E_PLAN=str(plan)):
+            self.assertEqual(self.run_with_worker(e2e,worker),[])
+            self.assertEqual(pd.read_csv(self.results/"e2e_injections.csv").seed.tolist(),[7000])
+            p = self.results/"host/summary.json"
+            data = json.loads(p.read_text())
+            data["row"]["g_k"] = .11
+            p.write_text(json.dumps(data))
+            self.assertEqual(self.run_with_worker(e2e,worker),[7000])

@@ -36,7 +36,7 @@ def code_version():
     """
     h = hashlib.sha256(f"pandoramoon {version('pandoramoon')}".encode())
     scripts = Path(__file__).resolve().parent
-    for path in [*sorted(Path(g2.__file__).resolve().parent.glob("*.py")), *(scripts / s for s in CODE_SCRIPTS)]:
+    for path in [scripts.parent / "uv.lock", *sorted(Path(g2.__file__).resolve().parent.glob("*.py")), *(scripts / s for s in CODE_SCRIPTS)]:
         h.update(f"\0{path.parent.name}/{path.name}\0".encode())
         h.update(path.read_bytes())
     return f"code:{h.hexdigest()[:16]}"
@@ -74,15 +74,38 @@ def development_hosts(ranked):
              *out.glob("controls_*.csv"), *out.glob("real_*.csv"), *RESULTS.glob("e2e_targets*.csv"),
              *RESULTS.glob("e2e_injections*.csv"))
     pids = pd.concat([pd.read_csv(p, usecols=["pid"]) for p in dict.fromkeys(paths)]).drop_duplicates()
-    return sorted(host_ids(pids, ranked).unique().tolist())
+    excluded = set(host_ids(pids, ranked).unique().tolist())
+    # New output directories must not make previously opened validation
+    # targets eligible again. TIC and KIC are separate namespaces.
+    from exomoons.config import ROOT, MISSION
+    reference = {"kepler": "results_kepler2_rerun", "tess": "results_all2_rerun"}.get(MISSION)
+    roots = {out}
+    if reference:
+        roots.add(ROOT / reference / "v2")
+    for folder in roots:
+        for path in folder.glob("holdout*/protocol.json"):
+            prior = json.loads(path.read_text())
+            excluded.update(map(int, prior["development_hosts"]))
+            excluded.update(int(row["tic"]) for row in prior["plan"])
+    return sorted(excluded)
+
+
+def frozen_inputs(plan):
+    from exomoons import search, lc
+    from exomoons.provenance import run_identity, digest, photometry_identity
+    manifest = lc.load_manifest()
+    raw = photometry_identity(manifest.loc[manifest.tic.isin(plan.tic), "path"])
+    summaries = [(search.OUT / search.safe_name(pid) / "summary.json").read_text() for pid in sorted(set(plan.pid))]
+    return digest(run_identity(), raw, summaries, (RESULTS / "search_results_ranked.csv").read_text())
 
 
 def write_protocol(out, plan, excluded):
     calibration = json.loads(g2.V2_CALIBRATION.read_text())
-    protocol = dict(run=RUN, on=switch_snapshot(),
+    protocol = dict(run=RUN, on=switch_snapshot(), selection_code=code_version(),
+                    inputs=frozen_inputs(plan),
                     calibration={k: calibration[k] for k in CALIBRATION_KEYS},
                     channel_calibration=json.loads((RESULTS / "calibration.json").read_text()),
-                    development_hosts=excluded, plan=plan.to_dict("records"), parts_mode="diff")
+                    development_hosts=excluded, plan=plan.to_dict("records"), parts_mode="full")
     out.mkdir(exist_ok=True)
     with (out / "protocol.json").open("x") as f:
         json.dump(protocol, f, indent=1, allow_nan=False)
@@ -99,6 +122,10 @@ def read_protocol(out, ranked):
         raise ValueError("The holdout overlaps development hosts.")
     if not hosts.eq(plan.tic).all():
         raise ValueError("The frozen holdout plan's stellar light-curve IDs have changed.")
+    if protocol.get("selection_code",code_version()) != code_version():
+        raise ValueError("Frozen protocol code changed. Use the selection version.")
+    if "inputs" in protocol and protocol["inputs"] != frozen_inputs(plan):
+        raise ValueError("Frozen search inputs have changed. Start a new holdout.")
     return protocol, plan
 
 
@@ -132,8 +159,17 @@ def binomial_ci95(k, n):
 
 
 def retention(kept, hosts):
+    if hosts.reindex(kept.index).isna().any():
+        raise ValueError("Missing host identity")
     by_host = kept.groupby(hosts).mean()
-    return dict(kept=int(kept.sum()), total=len(kept), hosts=len(by_host),
+    # Independent host fractions lie in [0,1]. Hoeffding gives a
+    # conservative interval even for observed all-success/all-failure strata.
+    interval = None
+    if len(by_host):
+        width = np.sqrt(np.log(40)/(2*len(by_host)))
+        interval = np.clip(by_host.mean()+np.array([-width, width]), 0, 1).tolist()
+    return dict(ci95_equal_host_hoeffding=interval, ci95_trials_assumes_iid=True,
+                kept=int(kept.sum()), total=len(kept), hosts=len(by_host),
                 fraction=float(kept.mean()) if len(kept) else None,
                 ci95_trials=binomial_ci95(int(kept.sum()), len(kept)),
                 mean_host_fraction=float(by_host.mean()) if len(by_host) else None)
@@ -163,13 +199,13 @@ def stage_a(d, protocol):
     return m
 
 
-def stage_b(d, scr, protocol):
+def stage_b(d, scr, protocol, *, differential=True):
     apply_protocol(protocol)
     rows = []
     for r in screen_rows(d[possible_signals(d)], scr).itertuples():
         row = dict(tic=r.tic, status="pending", kept=False, aligned_any=False, aligned_alone=False)
         if isinstance(r.attempt, dict):
-            state, _, flags = score_screen(r.attempt, diff=True)
+            state, _, flags = score_screen(r.attempt, diff=differential)
             row["status"] = state
         if row["status"] == "screened":
             rec = json.loads(r.attempt["record"])
@@ -181,7 +217,7 @@ def stage_b(d, scr, protocol):
             )
             if verdict_status(flags) == "errored":
                 row["status"] = "errored"
-            elif missing:
+            elif missing or verdict_status(flags) == "untestable":
                 row["status"] = "incomplete_reruns"
             else:
                 row.update(kept=not flags, aligned_any=ALIGNED_FLAG in flags,
@@ -247,7 +283,21 @@ def holdout(out, ranked):
         raise ValueError("Screening and detection outcomes came from different code.")
     if not scr.empty and len(plan.merge(scr, on=INJECTION_KEY, validate="one_to_one")) != len(scr):
         raise ValueError("Screening outcomes include trials outside the frozen holdout plan.")
-    return dict(design="Prospective holdout on new stellar light curves.", on=protocol["on"],
+    full = {}
+    if protocol.get("parts_mode") == "full":
+        fitted = scr[scr.stage.eq("screening")] if len(scr) else scr
+        if len(fitted) and ("parts_mode" not in fitted or not fitted.parts_mode.eq("full").all()):
+            raise ValueError("Full holdout requires complete screening attempts")
+        attempts = stage_b(d, scr, protocol, differential=False)
+        known = attempts.status.isin(["screened","no_signal"])
+        unresolved = int((~known).sum() + (~possible_signals(d) & d.stage.ne("detection")).sum())
+        passed = int(attempts.kept.sum())
+        full["full_screen"] = dict(placements=len(d), passed=passed, unresolved=unresolved,
+                                   coverage=attempts.status.value_counts().to_dict(),
+                                   trigger_fraction_bounds=[passed/len(d), (passed+unresolved)/len(d)])
+    return dict(design="Prospective holdout on new stellar light curves.", on=protocol["on"], **full,
+                evaluator_code=code_version(), inputs_bound="inputs" in protocol,
+                evaluation_matches_generation=code == code_version(),
                 calibration=protocol["calibration"], protocol_version=version, code_version=code,
                 evaluated_hosts=sorted(d.tic.unique().tolist()),
                 **summarize(d, stage_a(d, protocol), stage_b(d, scr, protocol)))

@@ -143,8 +143,8 @@ def _parts_run(pid, c, v, sig_old, sig_new, diff_only=DIFF_ONLY, compare_old=Tru
     other = any(vet._yes(c["row"].get(k)) for k in ("sig_ttv", "sig_tdv", "sig_ose"))
     v2_parts = [p for p in V2_ONLY if g2.part_enabled(p)] if sig_new or (sig_old and other) else []
     if diff_only:
-        # only the reruns the two rule sets do not share: the shared ones reject a moon under both alike, so the
-        # comparison does not need them (they stay "cancelled": vet.flags and flags_v2 do not count them)
+        # Differential mode deliberately omits shared fits. V1 and V2 can now
+        # disagree on those fits, so this cannot estimate final recovery.
         for part in v2_parts + (OLD_ONLY if sig_old and compare_old else []):
             v.update(g2.run_part(part, c) if part in V2_ONLY else vet.vet_pandora_part(pid, part, c))
             ran.add(part)
@@ -155,8 +155,8 @@ def _parts_run(pid, c, v, sig_old, sig_new, diff_only=DIFF_ONLY, compare_old=Tru
 
     def alive():
         rec = {**c["row"], **v, "pandora_cancelled": ",".join(left())}
-        new = sig_new and not g2.flags_v2(rec)[0]
-        old = sig_old and not vet.split_flags(vet.flags(rec, rec), rec)[0]
+        new = (sig_new or (sig_old and other)) and not g2.flags_v2(rec)[0]
+        old = compare_old and sig_old and not vet.split_flags(vet.flags(rec, rec, gauntlet="v1"), rec)[0]
         return old or new
     for part in v2_parts:
         v.update(g2.run_part(part, c))
@@ -165,9 +165,9 @@ def _parts_run(pid, c, v, sig_old, sig_new, diff_only=DIFF_ONLY, compare_old=Tru
         r = vet.vet_pandora_part(pid, part, c)
         v.update(r)
         ran.add(part)
-        if vet.part_rejects(part, r):
+        if vet.part_rejects(part, r, gauntlet="v1") and vet.part_rejects(part, r, gauntlet="v2"):
             return left()
-    if sig_old:
+    if sig_old and compare_old:
         for part in OLD_ONLY:
             v.update(vet.vet_pandora_part(pid, part, c))
             ran.add(part)
@@ -177,7 +177,7 @@ def _parts_run(pid, c, v, sig_old, sig_new, diff_only=DIFF_ONLY, compare_old=Tru
         r = vet.vet_pandora_part(pid, part, c)
         v.update(r)
         ran.add(part)
-        if vet.part_rejects(part, r):
+        if vet.part_rejects(part, r, gauntlet="v1") and vet.part_rejects(part, r, gauntlet="v2"):
             return left()
     v.update(vet.vet_pandora_part(pid, "wing", c))
     ran.add("wing")
@@ -220,6 +220,9 @@ def job(args, protocol=None):
         keep, note = search.planet_keep(pid, st)
         res, rows, o, extra = search.analyse_planet(p, g, st["lcd"], keep, note)
         row = search_row(p, int(s["tic"]), st, g, why)
+        out.update(inject.recovery_diagnostics(info,res))
+        if res.get("det_skipped"):
+            raise RuntimeError(res["det_skipped"])
         row.update(res)
         row.update(ctx)
         calibration = (protocol["channel_calibration"] if protocol is not None
@@ -256,10 +259,10 @@ def job(args, protocol=None):
         out["record"] = json.dumps(search._jsonable({k: val for k, val in m.items()
                                                      if not isinstance(val, (list, dict, np.ndarray))}), default=str)
         out["det_best"] = json.dumps(search._jsonable((extra or {}).get("det_best") or {}), default=str)
-        new_rej, _ = g2.flags_v2(m)
+        new_rej, _ = g2.flags_v2(m, require_complete=not diff_only, differential=diff_only)
         out.update(stage="screening", flags_v2=" ; ".join(new_rej), survives_v2=not new_rej)
         if protocol is None:
-            old_rej, _ = vet.split_flags(vet.flags(m, m), m) if (sig_old or other) else (["no signal (old rules)"], [])
+            old_rej, _ = vet.screen_flags(m, gauntlet="v1", differential=diff_only) if (sig_old or other) else (["no signal (old rules)"], [])
             out.update(flags_old=" ; ".join(old_rej), survives_old=not old_rej)
     except Exception as e:  # noqa: BLE001
         import traceback
@@ -296,6 +299,10 @@ def run(workers, stage, n_max=None, holdout=False):
         plan = plan[plan.pid.isin(g2.confirmed_pids())]
     if stage == "screen":
         det = pd.read_csv(out / "e2e_v2_detect.csv")
+        if det.duplicated(INJECTION_KEY).any():
+            raise ValueError("Duplicate stage A trials")
+        if holdout and (len(det) != len(plan) or len(plan.merge(det, on=INJECTION_KEY,validate="one_to_one")) != len(plan)):
+            raise ValueError("Complete the frozen stage A plan first")
         if holdout and not det.rule_version.eq(rule_version).all():
             raise ValueError("Holdout detection outcomes were generated with different rules.")
         if holdout and not det.get("code_version", pd.Series(np.nan, index=det.index)).eq(code).all():
@@ -317,7 +324,16 @@ def run(workers, stage, n_max=None, holdout=False):
     parts_mode = ("diff" if DIFF_ONLY else "full") if stage == "screen" else None
     if holdout and stage == "screen":
         parts_mode = protocol["parts_mode"]
+    from exomoons.provenance import digest, run_identity
+    if plan.duplicated(INJECTION_KEY).any():
+        raise ValueError("Duplicate injection plan keys")
+    base = run_identity("gauntlet_v2_e2e.py","kepler_end_to_end.py")
+    hashes = {pid: digest(base, (search.OUT / search.safe_name(pid) / "summary.json").read_text(),
+                          ranked.loc[pid].to_dict()) for pid in plan.pid.unique()}
+    if not old.empty:
+        old = old[old.pid.map(hashes).eq(old.get("input_hash",""))]
     completed = completed_injections(old, rule_version, parts_mode=parts_mode)
+    completed = completed.merge(plan[INJECTION_KEY], on=INJECTION_KEY, validate="one_to_one") if len(completed) else completed
     rows = completed.to_dict("records")
     done = set(completed[INJECTION_KEY].itertuples(index=False, name=None)) if len(completed) else set()
     jobs = []
@@ -344,13 +360,13 @@ def run(workers, stage, n_max=None, holdout=False):
             result = fu.result()
             if holdout and (result.get("rule_version"), result.get("code_version")) != (rule_version, code):
                 raise ValueError("An injection worker used a different holdout protocol or code.")
-            rows.append(result)
+            rows.append(dict(result, input_hash=hashes[result["pid"]]))
             tmp = outp.with_suffix(".tmp")
             pd.DataFrame(rows).to_csv(tmp, index=False)
             tmp.replace(outp)
             if i % 10 == 0 or i == len(futs):
                 print(f"{i}/{len(futs)}  {(time.time() - t0) / 60:.1f} min", flush=True)
-    if not jobs and len(completed) != len(old):
+    if not jobs and outp.exists():
         tmp = outp.with_suffix(".tmp")
         completed.to_csv(tmp, index=False)
         tmp.replace(outp)

@@ -102,7 +102,7 @@ def fit_planet(p, t, flat0, sig0, cad, ok0, span, dur):
         return None, "no_transit_data"
     k0 = np.sqrt(p.depth_ppm * 1e-6) if np.isfinite(p.depth_ppm) and p.depth_ppm > 0 else p.rp_re / (109.2 * p.rs)
     g = tr.fit_global(t[win], flat0[win], sig0[win], cad[win], Tref, Pb, k0, dur, ld_quadratic(p.teff))
-    if g is None:
+    if g is None or not g["success"]:
         return None, "fit_failed"
     if MISSION == "jwst":  # one JWST transit does not measure the period: the catalog's
         g = _jwst.single_visit_period(p, g, t[win])
@@ -125,64 +125,25 @@ WIDE_PRIORS = dict(a_bary_lo=0.15, a_bary_hi=6.0, r_planet_lo=0.25, r_planet_hi=
 # set by vet.vet_pandora_part while it screens a signal whose search fit hit a planet prior edge: every rerun of
 # that signal then uses the wider priors (with the default ones its reruns inherit the same unreliable Bayes factor)
 FORCE_WIDE = False
-# a screening rerun that loses the signal is repeated once with Pandora's largest first-look budget: at recall 0.95
-# each detect() misses ~5 % of well-detectable moons, and a signal meets ~10 reruns, so without the repeat a real
-# moon (end-to-end injections: a 6 R_earth moon, ln B 3580, "gone" without its two strongest of 50 transits)
-# would be rejected by sampler misses alone
-RETRY_RECALL = 0.999
-# Near-threshold screening decisions by the median of several seeds (default on; EXOMOONS_SEED_MEDIAN=0 restores the
-# single-run rule of the runs made before it). Added 2026-12-01 after HD 207897 b (TOI-1611.01): its aligned test
-# without the strongest transit gave 3.96 in the screening (threshold 2.8), but 1.3 on average over 9 seeds at recall
-# 0.95 and 2.5 over 5 at 0.999; the single retry above only ever re-tests a failure, so a borderline signal had two
-# chances to pass and a borderline pass was never checked. With the rule, any rerun whose ln B lands within
-# MEDIAN_MARGIN of its threshold, passing or failing, is decided by the median of MEDIAN_RUNS runs at MEDIAN_RECALL
-# (each with its own seeds); the reported result is that median run (its jackknife, moon and warnings).
+# Symmetric near-threshold reruns. Keep V1 jackknife votes for paired
+# analysis. V2 reads the median evidence instead (vet._shared_decisions).
 SEED_MEDIAN = os.environ.get("EXOMOONS_SEED_MEDIAN", "1") == "1"
 MEDIAN_MARGIN = float(os.environ.get("EXOMOONS_MEDIAN_MARGIN", "3.0"))
 MEDIAN_RUNS = int(os.environ.get("EXOMOONS_MEDIAN_RUNS", "5"))
 MEDIAN_RECALL = 0.999
+if not np.isfinite(MEDIAN_MARGIN) or MEDIAN_MARGIN < 0:
+    raise ValueError("Invalid EXOMOONS_MEDIAN_MARGIN")
 if MEDIAN_RUNS < 1 or MEDIAN_RUNS % 2 == 0:
     raise ValueError("EXOMOONS_MEDIAN_RUNS must be odd, so that the median is one of the runs")
 
 
 def detect_screen(like, priors, seed=1, need="candidate", min_dlnz=3.0):
-    """pandora.detect for a screening rerun, repeated once at RETRY_RECALL (another seed) when the result would
-    reject: need="candidate" requires a candidate, and "dlnz" tests min_dlnz. When repeated, report the
-    higher-budget estimate, including when it lowers the evidence.
-
-    With SEED_MEDIAN, a result within MEDIAN_MARGIN of the threshold (after the retry, if one ran) is replaced by
-    the median of MEDIAN_RUNS runs at MEDIAN_RECALL; the retry counts as the first of them. The returned dict then
-    has dlnz_runs (every ln B of those runs) and median_of (their number)."""
-    import pandoramoon as pandora
-    if MISSION == "jwst":  # a single transit cannot pass the jackknife: its signals are judged by ln B
-        def _detect(*a, **k):
-            return single_epoch(pandora.detect(*a, **k))
-    else:
-        _detect = pandora.detect
-    det = _detect(like, priors, recall=0.95, threads=1, seed=seed)
-    thr = min_dlnz if need == "dlnz" else float(det["settings"]["threshold"])
-    ok = det["candidate"] if need == "candidate" else det["dlnz"] >= min_dlnz
-    det["retried"] = False
-    if ok and not (SEED_MEDIAN and det["dlnz"] < thr + MEDIAN_MARGIN):
-        return det
-    runs = []
-    if not ok:
-        det = _detect(like, priors, recall=RETRY_RECALL, threads=1, seed=seed + 100)
-        det["retried"] = True
-        runs.append(det)
-    if not SEED_MEDIAN or abs(det["dlnz"] - thr) >= MEDIAN_MARGIN:
-        return det
-    # seeds far apart: detect() gives its planet run `seed` and its moon runs seed + 7 + 101 j (j < 6 at 0.999)
-    k = 0
-    while len(runs) < MEDIAN_RUNS:
-        k += 1
-        runs.append(_detect(like, priors, recall=MEDIAN_RECALL, threads=1, seed=seed + 100 + 1000 * k))
-    runs.sort(key=lambda d: d["dlnz"])
-    med = runs[len(runs) // 2]
-    med["retried"] = True
-    med["dlnz_runs"] = [float(d["dlnz"]) for d in runs]
-    med["median_of"] = len(runs)
-    return med
+    """Use symmetric near-threshold repeats. V2 shared fits compare evidence alone."""
+    from .pandora_adapter import detect_screen as screen
+    return screen(like, priors, seed=seed, need=need, min_dlnz=min_dlnz,
+                  single_epoch=single_epoch if MISSION == "jwst" else None,
+                  median=SEED_MEDIAN, margin=MEDIAN_MARGIN, runs=MEDIAN_RUNS,
+                  recall=MEDIAN_RECALL)
 
 
 def single_epoch(det):
@@ -210,14 +171,17 @@ def planet_priors(p, g, t, wide=False):
     T0ref = g["T0"] + np.round((np.median(t) - g["T0"]) / g["P"]) * g["P"]
     P_err = g["P_err"] if np.isfinite(g["P_err"]) and g["P_err"] > 0 else 1e-4 * g["P"]
     kw = dict(t0_bary=T0ref, per_bary=g["P"], r_planet=g["k"], per_bary_err=P_err, R_star=Rs, M_star=Ms, M_planet=Mp)
-    if not (wide or FORCE_WIDE):
-        return pandora.default_priors(**kw), Mp, T0ref
-    old = {k: _PRI[k] for k in WIDE_PRIORS}
-    try:
-        _PRI.update(WIDE_PRIORS)
-        priors = pandora.default_priors(**kw, t0_halfwidth=max(0.2, 0.25 * float(g["T14"])))
-    finally:
-        _PRI.update(old)
+    if wide or FORCE_WIDE:
+        old = {k: _PRI[k] for k in WIDE_PRIORS}
+        try:
+            _PRI.update(WIDE_PRIORS)
+            priors = pandora.default_priors(**kw, t0_halfwidth=max(0.2, 0.25 * float(g["T14"])))
+        finally:
+            _PRI.update(old)
+    else:
+        priors = pandora.default_priors(**kw)
+    # Independent boxes relative to nominal geometry. Include small injected satellites.
+    priors["r_moon"] = pandora.Uniform(0., priors["r_moon"].hi)
     return priors, Mp, T0ref
 
 
@@ -271,8 +235,7 @@ def window_errors(lcp, cad, sector):
 
 
 def planet_likelihood(lcp, cad, sector, P, sel=None, depth_tau=None):
-    """Pandora likelihood of the fit windows; exposures of 10 min or longer are integrated over 5
-    sub-exposures (Pandora: needed for unbiased Bayes factors on long-cadence data).
+    """Pandora likelihood of the fit windows; midpoint integration uses the same resolution before and after epoch deletion.
     sel: optional mask over the window points (e.g. to drop transits).
     depth_tau: {group label: prior width} -> a free depth factor per (sector, cadence) group in both models,
     integrated out (depthfit.py; labels from depthfit.group_label)."""
@@ -281,7 +244,7 @@ def planet_likelihood(lcp, cad, sector, P, sel=None, depth_tau=None):
     sw = sector[lcp["in_window"]]
     if sel is not None:
         t, f, err, cw, sw = t[sel], f[sel], err[sel], cw[sel], sw[sel]
-    k = 5 if cw.max() >= 600 else 1
+    k = tr.exposure_factor(cad)
     if k > 1:
         off = (np.arange(k) + 0.5 - k / 2) / k
         t = (t[:, None] + off[None, :] * (cw[:, None] / 86400)).ravel()
@@ -297,15 +260,16 @@ def analyse_planet(p, g, lcd, keep, others_note, prep_kw=None, seed=1, pandora_o
 
     pandora_only=True: only detrend + Pandora detect (vetting variants).
     depth_tau: a depth factor per (sector, cadence) group in both of Pandora's models (planet_likelihood).
-    skip_no_room=True: planets whose Hill-stable zone reaches no further than ~1.5 Roche radii cannot keep
-    a moon large enough for TESS; the moon tests are skipped for them (in the first run, vetting rejected
-    every signal on such planets)."""
+    skip_no_room=True applies a population cut at 1.5 nominal Roche radii.
+    This does not exclude compact, dense or retrograde satellites."""
     import pandoramoon as pandora
 
     t, flux, cad, sector = lcd.time[keep], lcd.flux[keep], lcd.cadence_s[keep], lcd.sector[keep]
     out = dict(status="ok")
     priors, Mp, T0ref = planet_priors(p, g, t, wide=wide_priors)
     out["mp_used_me"] = Mp / M_EARTH
+    for name in ("r_moon", "M_moon", "per_moon"):
+        out["prior_"+name+"_lo"], out["prior_"+name+"_hi"] = priors[name].support()
     a_ratio, tH, tau_max, tau_roche = moon_room(p, g, Mp)
     cad_d = float(np.median(cad)) / 86400
     tau_min = max(tau_roche, 2 * cad_d)
@@ -315,14 +279,14 @@ def analyse_planet(p, g, lcd, keep, others_note, prep_kw=None, seed=1, pandora_o
     if no_room and skip_no_room and not pandora_only:
         intr = np.abs(tr.phase(t, g["T0"], g["P"])) < 0.5 * g["T14"]
         out["n_epochs"] = int(len(np.unique(np.round((t[intr] - g["T0"]) / g["P"]))))
-        out["moon_tests_skipped"] = "no room for a long-lived moon (Hill-stable zone ~ Roche limit)"
+        out["moon_tests_skipped"] = "outside nominal circular prograde search envelope"
         out["ose_skipped"] = "stable zone inside Roche limit"
         return out, None, None, None
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         lcp = pandora.prepare_lightcurve(t, flux, t0=T0ref, period=g["P"], duration=g["T14"], priors=priors,
                                          **prep_kw_for(p, g, priors, prep_kw))
-    if len(lcp["time_all"]) != len(t):
+    if not np.array_equal(lcp["time_all"], t):
         raise RuntimeError("prepare_lightcurve changed the time array")
     if pandora_only:  # a screening rerun
         det = detect_screen(planet_likelihood(lcp, cad, sector, g["P"], depth_tau=depth_tau), priors, seed=seed)
@@ -373,10 +337,10 @@ def analyse_planet(p, g, lcd, keep, others_note, prep_kw=None, seed=1, pandora_o
     # Pandora first look: planet+moon vs planet-only
     like = planet_likelihood(lcp, cad, sector, g["P"], depth_tau=depth_tau)
     try:
-        det = pandora.detect(like, priors, recall=0.95, threads=1, seed=seed)
+        from .pandora_adapter import detect
+        det = detect(like, priors, recall=0.95, threads=1, seed=seed)
     except (IndexError, RuntimeError, ValueError) as e:
-        # Raised when (almost) no moon of the prior box is physical: the closest possible orbit
-        # (contact) is already beyond the Hill-stable period, so the planet cannot keep a moon.
+        # A numerical failure is not evidence that a satellite orbit is impossible.
         out["det_skipped"] = f"{type(e).__name__}: {str(e)[:80]}"
         extra = dict(lcp_settings=lcp["settings"], prep_warnings=lcp["warnings"], others=others_note)
         return out, rows, o, extra
@@ -384,7 +348,7 @@ def analyse_planet(p, g, lcd, keep, others_note, prep_kw=None, seed=1, pandora_o
     out.update(dlnz=det["dlnz"], dlnz_err=det["dlnz_err"], det_interesting=det["interesting"],
                det_candidate=det["candidate"], jk_passed=jk["passed"], jk_top_share=jk["top_share"],
                jk_dchi2=jk["dchi2"], jk_dchi2_wo_top=jk["dchi2_without_top"], det_warnings=len(det["warnings"]),
-               det_cpu_s=det["cpu"])
+               det_cpu_s=det["cpu"], moon_run_spread=det["moon_run_spread"], det_retries=det["retries"])
     for kname, v in det["moon"].items():
         out[f"moon_{kname.replace('/', '_over_')}_med"] = v[0]
     if GAUNTLET == "v2" and det["best"].get("moon") and det["best"].get("planet"):
@@ -398,7 +362,9 @@ def analyse_planet(p, g, lcd, keep, others_note, prep_kw=None, seed=1, pandora_o
         except (IndexError, ValueError) as e:
             out["cons_error"] = f"{type(e).__name__}: {e}"
     extra = dict(lcp_settings=lcp["settings"], prep_warnings=lcp["warnings"], det_warnings=det["warnings"],
-                 det_best=det["best"], jackknife=jk, others=others_note)
+                 det_best=det["best"], jackknife=jk, others=others_note,
+                 sampler={key: det.get(key) for key in ("moon_run_spread", "logz_moon_runs", "retries",
+                                                         "seed_spread", "candidate_votes")})
     return out, rows, o, extra
 
 
@@ -548,7 +514,12 @@ def analyse_star(tic, only=None, inject=None, save=True):
     pl = planets[planets.tic == tic]
     st = star_setup(tic, inject=inject)
     if st is None:
-        return [dict(pid=p.pid, tic=tic, status="no_data") for p in pl.itertuples()]
+        unavailable = [dict(pid=p.pid, tic=tic, status="no_data") for p in pl.itertuples()
+                       if only is None or p.pid in only]
+        if save:
+            for record in unavailable:
+                save_products(record["pid"], record, [], None, {})
+        return unavailable
     lcd, pl, durs, ok0, fits = st["lcd"], st["pl"], st["durs"], st["ok0"], st["fits"]
     t = lcd.time
     results = []
@@ -564,9 +535,14 @@ def analyse_star(tic, only=None, inject=None, save=True):
                    frac_qlp=float(np.mean(lcd.cadence_s > 150)) if MISSION == "tess" else 0.0,
                    crowdsap_min=float(np.nanmin(list(lcd.meta["crowdsap"].values()) or [np.nan])),
                    status=why, **st["dil"])
+        if lcd.meta.get("time_references"):
+            row.update(time_reference=" | ".join(lcd.meta["time_references"]),
+                       mixed_cadence=lcd.meta["mixed_cadence"])
         if g is not None:
             row.update({f"g_{k}": v for k, v in g.items()})
         if why != "ok":
+            if save:
+                save_products(p.pid, row, [], None, {})
             results.append(row)
             continue
         keep, note = planet_keep(p.pid, st)
@@ -578,6 +554,8 @@ def analyse_star(tic, only=None, inject=None, save=True):
         except Exception as e:  # noqa: BLE001
             row["status"] = f"error: {type(e).__name__}: {e}"
             row["traceback"] = traceback.format_exc()[-2000:]
+            if save:
+                save_products(p.pid, row, [], None, {})
         results.append(row)
     return results
 
@@ -597,11 +575,22 @@ def _jsonable(x):
 def save_products(pid, row, rows, o, extra):
     d = OUT / safe_name(pid)
     d.mkdir(parents=True, exist_ok=True)
-    (d / "summary.json").write_text(json.dumps(_jsonable(dict(row=row, extra=extra)), indent=1, default=str))
-    if rows:
-        pd.DataFrame(rows).to_csv(d / "transits.csv", index=False)
-    if o is not None:
-        np.savez(d / "ose.npz", ctrl=o["ctrl"], **{f"profile_{k}": v for k, v in o["profile"].items()})
+    from pathlib import Path
+    from tempfile import TemporaryDirectory
+    with TemporaryDirectory(dir=d) as tmp:
+        stage = Path(tmp)
+        (stage / "summary.json").write_text(json.dumps(_jsonable(dict(row=row, extra=extra)), indent=1, default=str))
+        if rows:
+            pd.DataFrame(rows).to_csv(stage / "transits.csv", index=False)
+        if o is not None:
+            np.savez(stage / "ose.npz", ctrl=o["ctrl"], **{f"profile_{k}": v for k, v in o["profile"].items()})
+        # A partial generation must have no readable summary.
+        (d / "summary.json").unlink(missing_ok=True)
+        for name in ("transits.csv", "ose.npz", "summary.json"):
+            if (stage / name).exists():
+                (stage / name).replace(d / name)
+            else:
+                (d / name).unlink(missing_ok=True)
 
 
 # ------------------------------------------------------------------------------------- driver
@@ -634,7 +623,8 @@ def warmup():
         warnings.simplefilter("ignore")
         lcp = pandora.prepare_lightcurve(t, f, t0=15.0, period=10.0, duration=0.2, priors=pr)
     like = pandora.Likelihood(lcp["time"], lcp["flux"], lcp["flux_err"], epoch_distance=10.0)
-    pandora.detect(like, pr, threads=1)
+    from .pandora_adapter import detect
+    detect(like, pr, threads=1)
 
 
 def complete_tics():
@@ -652,12 +642,20 @@ def run_all(workers=14, tics=None, out_name="search_results.csv", resume=False):
     tics = complete_tics() if tics is None else tics
     path = RESULTS / out_name
     rows = []
+    from .provenance import run_identity, photometry_identity, digest
+    base = run_identity()
+    paths = _G["manifest"].groupby("tic").path.agg(list)
+    identities = {tic: digest(base, photometry_identity(paths.get(tic, []))) for tic in tics}
     if resume and path.exists():
         old = pd.read_csv(path, low_memory=False)
         expected = _G["planets"].groupby("tic").pid.agg(set)
         done = {tic for tic, group in old.groupby("tic")
                 if tic in expected and set(group.pid) == expected[tic] and group.pid.is_unique
-                and not group.status.str.startswith("error").any()}
+                and tic in identities and "input_hash" in group and group.input_hash.eq(identities[tic]).all()
+                and "summary_hash" in group and all(
+                    (p := OUT / safe_name(r.pid) / "summary.json").is_file() and digest(p.read_text()) == r.summary_hash
+                    for r in group.itertuples())
+                and not group.status.str.startswith("error", na=True).any()}
         rows = old[old.tic.isin(done)].to_dict("records")
         tics = [tic for tic in tics if tic not in done]
         print(f"Resuming from {len(done)} complete stars", flush=True)
@@ -668,9 +666,12 @@ def run_all(workers=14, tics=None, out_name="search_results.csv", resume=False):
     print(f"warm-up {time.time() - t0:.0f}s; {len(tics)} stars", flush=True)
     done = 0
     with ProcessPoolExecutor(workers, initializer=_init) as ex:
-        futs = [ex.submit(analyse_star_safe, int(tic)) for tic in tics]
+        futs = {ex.submit(analyse_star_safe, int(tic)): tic for tic in tics}
         for fut in as_completed(futs):
-            rows.extend(fut.result())
+            for r in fut.result():
+                summary = OUT / safe_name(r["pid"]) / "summary.json"
+                rows.append(dict(r, input_hash=identities[futs[fut]],
+                                 summary_hash=digest(summary.read_text()) if summary.exists() else None))
             done += 1
             if done % 100 == 0 or done == len(tics):
                 print(f"{done}/{len(tics)} stars  {(time.time() - t0) / 60:.1f} min", flush=True)

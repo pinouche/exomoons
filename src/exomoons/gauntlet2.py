@@ -10,7 +10,8 @@ aimed at the false signals that keep surviving:
 consistency  the moon's best fit predicts how much Delta chi^2 each transit, and each Kepler season / TESS sector,
              should give: exp_e = sum w (f_moon - f_planet)^2. For data drawn from that model the measured
              obs_e = sum w [(d - f_planet)^2 - (d - f_moon)^2] equals exp_e + 2 sum w n (f_moon - f_planet), so
-             obs_e - exp_e has mean ~0 and variance 4 exp_e. A feature of one transit or one season gives obs >> exp
+             obs_e - exp_e has mean zero and variance 4 exp_e for fixed templates and independent
+             errors of known variance. After fitting and selection these are empirical scores. A feature of one transit or one season gives obs >> exp
              there and obs < exp (often < 0) elsewhere. Transits with better data are *expected* to dominate, which
              the jackknife's fixed threshold cannot know. Replaces the first-look jackknife (detection), drop1,
              drop2 and the aligned test's refit without its strongest transit.
@@ -22,7 +23,7 @@ aligned_s    the aligned massless-moon test with each transit's O-C and duration
              model (linear, quadratic or one sinusoid, chosen by BIC) by its significance (DerSimonian-Laird
              between-transit variance): planet-planet TTVs are still removed, timing noise no longer smears the moon.
 cap          Pandora's test with the moon's density capped at RHO_CAP (Kipping et al. 2022): Pandora's prior lets a
-             moon weigh up to half the planet whatever its radius; signals that need an impossibly dense moon
+             moon weigh up to half the nominal planet mass regardless of radius; signals that need an impossibly dense moon
              (KOI-2768.02 1,900 g/cc, KOI-2613.01 1,100, KOI-2691.01 500, HD 332231 b) lose their evidence.
 
 flags_v2 applies the v2 rules to a screening record (the same records vet.flags reads).
@@ -38,7 +39,7 @@ from numba import njit
 
 from . import depthfit  # noqa: F401 - its pandoramoon patch must be installed before ours (see _CapModel)
 from . import transit as tr
-from .config import MISSION, RESULTS
+from .config import MISSION, RESULTS, RUN
 
 import pandoramoon.search as _psearch
 from pandoramoon.sampling import LOGZERO, _loglike, _theta
@@ -81,7 +82,8 @@ def _read_v2_rules(path):
 def load_calibration(calibration=None):
     """Apply explicit calibration values or read the run's calibration file."""
     global Z_REST_MIN, P_GROUP_MIN, P_EPOCH_MIN, GROUP_SCALE, BUMP_MAX, S2_EPOCH, K_EPOCH, S2_GROUP, K_GROUP
-    if calibration is None:
+    from_file = calibration is None
+    if from_file:
         calibration = _read_v2_rules(V2_CALIBRATION)
     if calibration is None:
         calibration = _CALIBRATION_DEFAULTS
@@ -94,7 +96,21 @@ def load_calibration(calibration=None):
                 raise ValueError(key)
         except (KeyError, TypeError, ValueError, OverflowError) as e:
             raise ValueError(f"Invalid v2 calibration at {V2_CALIBRATION}: {key} must be a finite number") from e
+        if (key in ("P_GROUP_MIN", "P_EPOCH_MIN") and not 0 <= value <= 1
+                or key in ("GROUP_SCALE", "S2_EPOCH", "S2_GROUP") and value <= 0
+                or key in ("K_EPOCH", "K_GROUP", "BUMP_MAX") and value < 0):
+            raise ValueError(f"Invalid v2 calibration: {key} out of range")
         values[key] = value
+    for key, expected in dict(run=RUN, mission=MISSION, E_MIN=E_MIN, EXP_MIN_TERM=EXP_MIN_TERM).items():
+        if key in calibration and calibration[key] != expected:
+            raise ValueError(f"Incompatible v2 calibration: {key} must equal {expected}")
+    if from_file and calibration is not _CALIBRATION_DEFAULTS:
+        # Legacy reference files predate run metadata. Accept only the known run-specific snapshots.
+        legacy = {"all2_rerun": "988eaa7668f2f84cd8870f0a4bd0c24b95419182f62601cab1c16db70fae52d9",
+                  "kepler2_rerun": "2ffa9ac68b631d8dc98b38459937037457adf9f8311cdf114d152d2f7912850c"}
+        if not {"mission", "run", "E_MIN", "EXP_MIN_TERM"} <= calibration.keys():
+            if hashlib.sha256(V2_CALIBRATION.read_bytes()).hexdigest() != legacy.get(RUN):
+                raise ValueError("Unbound v2 calibration: regenerate with run and mission metadata")
     Z_REST_MIN = values["Z_REST_MIN"]
     P_GROUP_MIN, P_EPOCH_MIN = values["P_GROUP_MIN"], values["P_EPOCH_MIN"]
     GROUP_SCALE, BUMP_MAX = values["GROUP_SCALE"], values["BUMP_MAX"]
@@ -120,6 +136,16 @@ def set_decisions(on=None):
             on = rules.get("on")
             if not isinstance(on, dict) or any(not isinstance(on.get(key), bool) for key in decisions):
                 raise ValueError(f"Invalid v2 decisions at {V2_DECISIONS}: 'on' must specify a boolean for every test")
+            if rules.get("run", RUN) != RUN or rules.get("mission", MISSION) != MISSION:
+                raise ValueError("Incompatible v2 decisions for this run")
+            if not V2_CALIBRATION.exists():
+                raise ValueError("Decisions require a matching v2 calibration")
+            digest = hashlib.sha256(V2_CALIBRATION.read_bytes()).hexdigest()
+            legacy = hashlib.sha256(V2_DECISIONS.read_bytes()).hexdigest() == (
+                "e0d128ab2612cdf90a86014bffb10bc32883463fa690e207ebd978665f6bbd83")
+            if rules.get("calibration_sha256") != digest and not (
+                    legacy and "run" not in json.loads(V2_CALIBRATION.read_text())):
+                raise ValueError("Invalid v2 decisions: bind calibration_sha256 to this calibration")
     if on is not None:
         decisions.update({key: bool(value) for key, value in on.items() if key in ON})
     ON.update(decisions)
@@ -225,14 +251,14 @@ def consistency(like, best_moon, best_planet, grp):
     use = eg > 1e-9
     q_g = float(np.sum((og[use] - eg[use]) ** 2 / (4 * eg[use])))
     out.update(cons_n_groups=int(use.sum()), cons_q_group=q_g,
-               cons_groups=" ".join(f"{L}:{o:.1f}/{e:.1f}" for L, o, e in zip(labs, og, eg)))
+               cons_groups=" ".join(f"{L}:{o:.17g}/{e:.17g}" for L, o, e in zip(labs, og, eg)))
     if use.sum() >= 2:
         kg = int(np.argmax(np.where(use, og, -np.inf)))
         rg = use & (np.arange(len(labs)) != kg)
         o2, e2 = float(og[rg].sum()), float(eg[rg].sum())
         out.update(cons_top_group=int(labs[kg]), cons_z_rest_group=(o2 - e2) / (2 * math.sqrt(e2)) if e2 > 0 else np.nan,
                    cons_exp_rest_group=e2)
-    out["cons_epochs"] = " ".join(f"{e}:{o:.2f}/{x:.2f}" for e, o, x in zip(epochs, obs_e, exp_e))
+    out["cons_epochs"] = " ".join(f"{e}:{o:.17g}/{x:.17g}" for e, o, x in zip(epochs, obs_e, exp_e))
     out["cons_p_group_raw"] = float(chi2.sf(q_g, max(int(use.sum()) - 1, 1))) if use.sum() >= 2 else np.nan
     return out
 
@@ -241,7 +267,13 @@ def _pairs(s):
     """'label:obs/exp ...' (cons_epochs / cons_groups) -> (obs, exp) arrays"""
     if not isinstance(s, str) or not s.strip():
         return None
-    a = np.array([[float(v) for v in x.rsplit(":", 1)[1].split("/")] for x in s.split()])
+    try:
+        labels = [x.rsplit(":", 1)[0] for x in s.split()]
+        a = np.array([[float(v) for v in x.rsplit(":", 1)[1].split("/")] for x in s.split()])
+    except (ValueError, IndexError):
+        return None
+    if len(set(labels)) != len(labels) or a.shape[1] != 2 or not np.isfinite(a).all() or (a[:, 1] < 0).any():
+        return None
     return a[:, 0], a[:, 1]
 
 
@@ -284,6 +316,12 @@ def consistency_verdict(r, prefix="cons"):
         return "untestable"
     exp_rest = g("exp_rest")
     zr = g("z_rest")
+    for suffix in ("epochs", "groups"):
+        raw = r.get(f"{prefix}_{suffix}")
+        if isinstance(raw, str) and (suffix == "epochs" or ON["group"]):
+            pairs = _pairs(raw)
+            if pairs is None or (suffix == "epochs" and len(pairs[0]) != g("n_epochs")):
+                return "untestable"
     if ON["z"] and np.isfinite(exp_rest) and exp_rest >= E_MIN and np.isfinite(zr) and zr < Z_REST_MIN:
         return "reject"
     ng = g("n_groups")
@@ -294,9 +332,17 @@ def consistency_verdict(r, prefix="cons"):
     if not (np.isfinite(exp_rest) and exp_rest >= E_MIN):
         return "untestable"
     dof = g("dof_epoch")
-    if ON["epoch"] and np.isfinite(dof) and dof >= 2 and P_EPOCH_MIN > 0:
+    if ON["epoch"] and P_EPOCH_MIN > 0:
+        if not (np.isfinite(dof) and dof >= 2 and dof <= g("n_epochs")
+                and np.isfinite(g("q_epoch")) and g("q_epoch") >= 0):
+            return "untestable"
         if float(chi2.sf(g("q_epoch"), dof - 1)) < P_EPOCH_MIN:
             return "reject"
+    if ON["z"] and not np.isfinite(zr):
+        return "untestable"
+    if ON["group"] and (not np.isfinite(ng) or (ng >= 2 and (
+            not np.isfinite(g("exp_rest_group")) or not np.isfinite(g("q_group")) or g("q_group") < 0))):
+        return "untestable"
     return "pass"
 
 
@@ -357,31 +403,60 @@ class _CapModel(_Base):
 _psearch._Model = _CapModel
 
 
-def cap_prior_mass(priors, rho=RHO_CAP, n=200000, seed=0):
-    """Prior probability that a moon of Pandora's prior is no denser than rho"""
-    rng = np.random.default_rng(seed)
+def cap_prior_mass(priors, rho=RHO_CAP):
+    """Integrate P(Mmoon <= rho V) under the independent uniform priors.
 
-    def draw(p):
-        return rng.uniform(p.lo, p.hi, n) if hasattr(p, "lo") else np.full(n, float(p))
-    r = draw(priors["r_moon"]) * draw(priors["R_star"])
-    m = draw(priors["M_moon"])
-    return float(np.mean(m <= rho * 4.1887902047863905 * r ** 3))
+    Integrate analytically over mass and moon radius, then use one-dimensional
+    quadrature over stellar radius. Fixed values are supported as point masses.
+    """
+    from pandoramoon import Uniform
+    from scipy.integrate import quad
+
+    def bounds(p):
+        if isinstance(p, Uniform):
+            return p.lo, p.hi
+        if not isinstance(p, (float, int, np.number)):
+            raise ValueError("density cap requires independent uniform or fixed priors")
+        return float(p), float(p)
+
+    r0, r1 = bounds(priors["r_moon"])
+    m0, m1 = bounds(priors["M_moon"])
+    s0, s1 = bounds(priors["R_star"])
+    if rho <= 0 or s0 <= 0 or r0 < 0 or m0 < 0:
+        raise ValueError("invalid density prior")
+    scale = 4 * math.pi * rho / 3
+
+    def retained(star):
+        a = scale * star**3
+        if r0 == r1:
+            if m0 == m1:
+                return float(m0 <= a * r0**3)
+            return float(np.clip((a * r0**3 - m0) / (m1 - m0), 0, 1))
+        lo, hi = [min(r1, max(r0, (m/a)**(1/3))) for m in (m0, m1)]
+        total = r1 - hi
+        if hi > lo:
+            total += (a * (hi**4 - lo**4) / 4 - m0 * (hi - lo)) / (m1 - m0)
+        return total / (r1 - r0)
+
+    if s0 == s1:
+        return retained(s0)
+    points = [(m/scale)**(1/3)/r for m in (m0, m1) for r in (r0, r1) if r > 0]
+    return quad(retained, s0, s1, points=[s for s in points if s0 < s < s1])[0] / (s1 - s0)
 
 
 def cap_detect(c):
-    """The capped-density rerun (screening part 'cap')."""
+    """The adapter normalizes sampled evidence before restoring contact-only prior mass."""
     from . import search
 
     try:
         like, lcp, priors, grp, _ = window_likelihood(c)
         like.rho_cap = RHO_CAP
-        lnf = math.log(max(cap_prior_mass(priors), 1e-12))
-        det = search.detect_screen(like, priors, need="dlnz", min_dlnz=3.0 + lnf)
+        det = search.detect_screen(like, priors, need="dlnz", min_dlnz=3.0)
     except (IndexError, RuntimeError, ValueError) as e:
         return {"dlnz_cap": np.nan, "error_cap": f"{type(e).__name__}: {e}"}
-    out = {"dlnz_cap": float(det["dlnz"] - lnf), "cap_ln_prior_mass": lnf}
+    out = {"dlnz_cap": float(det["dlnz"]), "cap_ln_prior_mass": det["cap_ln_prior_mass"]}
     if det.get("dlnz_runs"):
-        out["runs_cap"] = " ".join(f"{x - lnf:.2f}" for x in det["dlnz_runs"])
+        out["runs_cap"] = " ".join(f"{x:.17g}" for x in det["dlnz_runs"])
     if det["best"]["moon"]:
         cs = consistency(like, det["best"]["moon"], det["best"]["planet"], grp)
         out.update({k.replace("cons_", "cap_cons_"): v for k, v in cs.items()})
@@ -389,14 +464,14 @@ def cap_detect(c):
 
 
 # ------------------------------------------------------------------------------------------------ alignment
-def _calibrated_scale():
-    try:
-        return float(json.loads((RESULTS / "calibration.json").read_text()).get("c_ttv", 1.0))
-    except (OSError, ValueError):
-        return 1.0
+def _calibrated_scale(key="c_ttv"):
+    value = float(json.loads((RESULTS / "calibration.json").read_text())[key])
+    if not math.isfinite(value) or value <= 0:
+        raise ValueError(f"Invalid alignment variance scale {key}")
+    return value
 
 
-def smooth_ttv(ep, oc, sig):
+def smooth_ttv(ep, oc, sig, *, return_design=False):
     """The smooth TTV model of a planet's O-C (linear ephemeris already removed): none, quadratic or one sinusoid
     (frequency on a grid in cycles per epoch), whichever has the lowest BIC. Returns (name, function of epoch)."""
     ep, oc, sig = (np.asarray(x, float) for x in (ep, oc, sig))
@@ -408,14 +483,16 @@ def smooth_ttv(ep, oc, sig):
         coef, *_ = np.linalg.lstsq(Aw, oc * np.sqrt(w), rcond=None)
         return coef, float(np.sum(w * (oc - A @ coef) ** 2))
     one = np.ones(n)
-    best = ("linear", lambda e: np.zeros_like(np.asarray(e, float)), float(np.sum(w * oc ** 2)) + 0.0)
+    baseline = np.column_stack((one, ep))
+    coef, c2 = lsq(baseline)
+    best = ("linear", lambda e, c=coef: c[0] + c[1] * np.asarray(e, float), c2, baseline)
     if n >= 5:
         A = np.vstack([one, ep, ep ** 2]).T
         coef, c2 = lsq(A)
         bic = c2 + 1 * math.log(n)
         if bic < best[2]:
             best = ("quadratic", lambda e, c=coef: c[0] + c[1] * np.asarray(e, float) + c[2] * np.asarray(e, float) ** 2,
-                    bic)
+                    bic, A)
     if n >= 7:
         span = max(ep.max() - ep.min(), 1.0)
         freqs = np.linspace(0.5 / span, 0.5, 400)
@@ -424,22 +501,31 @@ def smooth_ttv(ep, oc, sig):
             A = np.vstack([one, ep, np.sin(2 * np.pi * f * ep), np.cos(2 * np.pi * f * ep)]).T
             coef, c2 = lsq(A)
             if top is None or c2 < top[1]:
-                top = (f, c2, coef)
-        f, c2, coef = top
+                top = (f, c2, coef, A)
+        f, c2, coef, A = top
         bic = c2 + 3 * math.log(n)
         if bic < best[2]:
             best = ("sinusoid", lambda e, c=coef, f=f: (c[0] + c[1] * np.asarray(e, float)
                                                         + c[2] * np.sin(2 * np.pi * f * np.asarray(e, float))
-                                                        + c[3] * np.cos(2 * np.pi * f * np.asarray(e, float))), bic)
-    return best[0], best[1]
+                                                        + c[3] * np.cos(2 * np.pi * f * np.asarray(e, float))), bic, A)
+    return (best[0], best[1], best[3]) if return_design else best[:2]
 
 
-def _dl_tau2(r, s):
-    """DerSimonian-Laird between-transit variance of residuals r with errors s"""
+def _dl_tau2(r, s, design=None):
+    """Moment estimate conditional on the selected weighted design, not a frequency-search correction."""
     w = s ** -2
-    q = float(np.sum(w * r ** 2))
-    den = float(np.sum(w) - np.sum(w ** 2) / np.sum(w))
-    return max(0.0, (q - (len(r) - 1)) / den) if den > 0 else 0.0
+    if design is None:
+        design = np.ones((len(r), 1))
+    X = design / s[:, None]
+    U, _, _ = np.linalg.svd(X, full_matrices=False)
+    rank = np.linalg.matrix_rank(X) if X.shape[1] else 0
+    basis = U[:, :rank]
+    residual = r / s
+    residual = residual - basis @ (basis.T @ residual)
+    den = float(w @ (1 - np.sum(basis ** 2, axis=1)))
+    if rank >= len(r) or den <= 0:
+        return 0.0
+    return max(0.0, (float(residual @ residual) - (len(r) - rank)) / den)
 
 
 def shrunk_alignment(trans, row, T14, edge=1.1):
@@ -448,9 +534,9 @@ def shrunk_alignment(trans, row, T14, edge=1.1):
     (errors with the run's timing calibration). Transits without a good fit follow the smooth model."""
     T0, P = _num(row.get("T0_lin")), _num(row.get("P_lin"))
     ident = (lambda t: np.asarray(t, float)), dict(align_model="none", align_n=0)
-    if not (np.isfinite(T0) and np.isfinite(P)) or trans is None or len(trans) == 0:
+    if not (np.isfinite(T0) and np.isfinite(P) and P > 0) or trans is None or len(trans) == 0:
         return ident
-    gd = trans[trans["good"].astype(bool) & np.isfinite(trans.Tc) & np.isfinite(trans.Tc_err)
+    gd = trans[trans["good"].eq(True) & np.isfinite(trans.epoch) & np.isfinite(trans.Tc) & np.isfinite(trans.Tc_err)
                & (trans.Tc_err > 0)].copy()
     if len(gd) < 3:
         return ident
@@ -458,16 +544,16 @@ def shrunk_alignment(trans, row, T14, edge=1.1):
     e = gd.epoch.to_numpy(float)
     oc = gd.Tc.to_numpy(float) - (T0 + e * P)
     sig = gd.Tc_err.to_numpy(float) * scale
-    name, m = smooth_ttv(e, oc, sig)
+    name, m, design = smooth_ttv(e, oc, sig, return_design=True)
     res = oc - m(e)
-    tau2 = _dl_tau2(res, sig)
+    tau2 = _dl_tau2(res, sig, design)
     shift = dict(zip(e.astype(int), m(e) + res * tau2 / (tau2 + sig ** 2)))
     s = gd.s.to_numpy(float)
-    ss = gd.s_err.to_numpy(float) * scale if "s_err" in gd else np.full(len(gd), np.inf)
+    ss = gd.s_err.to_numpy(float) * math.sqrt(_calibrated_scale("c_tdv")) if "s_err" in gd else np.full(len(gd), np.inf)
     okd = np.isfinite(s) & (s > 0) & np.isfinite(ss) & (ss > 0)
     stretch = {}
     if okd.sum() >= 3:
-        t2s = _dl_tau2(s[okd] - 1.0, ss[okd])
+        t2s = _dl_tau2(s[okd] - 1.0, ss[okd], np.empty((int(okd.sum()), 0)))
         stretch = dict(zip(e[okd].astype(int), 1.0 + (s[okd] - 1.0) * t2s / (t2s + ss[okd] ** 2)))
     h = 0.5 * edge * T14
 
@@ -494,16 +580,19 @@ def aligned_shrunk(c):
     import pandoramoon as pandora
     from . import search
     from .vet import LIGHT_MASS_FRACTION
-    fmap, summ = shrunk_alignment(c["trans"], c["row"], c["g"]["T14"])
+    summ = {}
     try:
+        fmap, summ = shrunk_alignment(c["trans"], c["row"], c["g"]["T14"])
+        if not summ["align_n"]:
+            return dict(summ, dlnz_aligned_s=np.nan, error_aligned_s="insufficient good timing measurements")
         like, lcp, priors, grp, _ = window_likelihood(c, time_map=fmap)
         light = dict(priors, M_moon=pandora.Uniform(0.0, LIGHT_MASS_FRACTION * priors["M_planet"].lo))
         det = search.detect_screen(like, light, need="dlnz")
-    except (IndexError, RuntimeError, ValueError) as e:
+    except (IndexError, RuntimeError, ValueError, KeyError, OSError, TypeError, np.linalg.LinAlgError) as e:
         return {"dlnz_aligned_s": np.nan, "error_aligned_s": f"{type(e).__name__}: {e}", **summ}
     out = {"dlnz_aligned_s": float(det["dlnz"]), **summ}
     if det.get("dlnz_runs"):
-        out["runs_aligned_s"] = " ".join(f"{x:.2f}" for x in det["dlnz_runs"])
+        out["runs_aligned_s"] = " ".join(f"{x:.17g}" for x in det["dlnz_runs"])
     cs = consistency(like, det["best"]["moon"], det["best"]["planet"], grp)
     out.update({k.replace("cons_", "als_cons_"): v for k, v in cs.items()})
     return out
@@ -570,7 +659,12 @@ def with_consistency(df):
     path = RESULTS / "v2" / "real_consist.csv"
     if not path.exists():
         return df
-    c = __import__("pandas").read_csv(path).set_index("pid")
+    c = __import__("pandas").read_csv(path).set_index("pid", verify_integrity=True)
+    if "summary_hash" in df:
+        if "summary_hash" not in c:
+            return df
+        matched = df.set_index("pid").summary_hash.reindex(c.index)
+        c = c[matched.notna() & matched.eq(c.summary_hash)]
     df = df.copy()
     have = df["cons_n_epochs"].notna() if "cons_n_epochs" in df else np.zeros(len(df), bool)
     for col in c.columns:
@@ -636,7 +730,7 @@ def _rerun_flag(part, m):
     return None
 
 
-def flags_v2(m, *, require_complete=False):
+def flags_v2(m, *, require_complete=False, differential=False):
     """(rejecting flags, cautions) of a screening record under the v2 rules.
 
     With require_complete, a surviving record with required reruns listed as cancelled is untestable.
@@ -670,6 +764,8 @@ def flags_v2(m, *, require_complete=False):
         if v == "untestable":
             f.append(UNTESTABLE + "moon not visible in enough transits besides the strongest")
         b = _num(m.get("bump_ratio"))
+        if ON["bump"] and not np.isfinite(b) and (require_complete or differential):
+            f.append(UNTESTABLE + "missing static bump statistic")
         if ON["bump"] and np.isfinite(b) and b >= BUMP_MAX:
             f.append("a dip at the same place in every transit fits as well as the moon")
         if aligned_flag := _rerun_flag("aligned_s", m):
@@ -680,10 +776,12 @@ def flags_v2(m, *, require_complete=False):
         if cap_flag := _rerun_flag("cap", m):
             f.append(cap_flag)
     rej, cau = vet.split_flags(list(dict.fromkeys(f)), m)
-    if require_complete and not rej:
-        # Older runs could cancel required checks on a result that no longer rejects.
-        required = set(vet.pandora_parts(gauntlet="v2")) - {"wing", "light"}
-        missing = sorted(required.intersection(str(m.get("pandora_cancelled", "")).split(",")))
+    if (require_complete or differential) and not rej and m["sig_pandora"]:
+        from .completion import missing_parts
+        required = set(vet.pandora_parts(gauntlet="v2")) - {"wing", "light", "consist"}
+        if differential:
+            required &= {"aligned_s", "cap"}
+        missing = missing_parts(m, required)
         if missing:
-            rej.append(f"{UNTESTABLE}missing results for cancelled Pandora reruns ({', '.join(missing)})")
+            rej.append(f"{UNTESTABLE}missing Pandora reruns ({', '.join(missing)})")
     return rej, cau

@@ -94,9 +94,9 @@ def verdicts(rec, diff=False):
             m.pop(f"error_{part}", None)
     old_pandora, other = reference_channels(m)
     mo = dict(m, sig_pandora=old_pandora)
-    old = (vet.split_flags(vet.flags(mo, mo, gauntlet="v1"), mo)[0]
+    old = (vet.screen_flags(mo, gauntlet="v1", differential=diff)[0]
            if old_pandora or other else ["no signal (old rules)"])
-    new = g2.flags_v2(m, require_complete=not diff)[0]
+    new = g2.flags_v2(m, require_complete=not diff, differential=diff)[0]
     return old, new
 
 
@@ -113,7 +113,7 @@ def verdict_status(flags):
         return "pass"
     if flags[0].startswith("no signal"):
         return "no_signal"
-    if any(f.startswith("Pandora rerun ") and " failed:" in f for f in flags):
+    if any(f.startswith("vetting failed:") or (f.startswith("Pandora rerun ") and " failed:" in f) for f in flags):
         return "errored"
     return "untestable" if all(f.startswith("untestable: ") for f in flags) else "rejected"
 
@@ -212,7 +212,8 @@ def score_injections(R):
     comp = pd.DataFrame([
         dict(radius=radius, injected=len(rows), **{k: int(rows[k].sum()) for k in cols},
              **coverage(rows), **verdict_counts(rows),
-             pass_v2_missing_reruns=sum(missing_v2_reruns(r["record"]) for r in rows.loc[rows.pass_v2, "stage_b_row"]))
+             incomplete_v2=sum(any(f.startswith("untestable: missing Pandora reruns") for f in flags)
+                               for flags in rows.flags_v2 if isinstance(flags, list)))
         for radius, rows in [*det.groupby("r_moon_re"), ("all", det)]
     ])
     return det, comp, rejection_table(det, "old"), rejection_table(det, "v2")
@@ -245,7 +246,7 @@ def provenance():
         injection_comparison=INJECTION_SCOPE,
         injection_signals="Signal counts replay stage-A detections. Rule verdicts replay stage-B records.",
         injection_pending="stage_b_missing counts pending injections without a stage-B row.",
-        injection_partial_passes="pass_v2_missing_reruns counts partial v2 passes that lack an enabled v2 rerun.",
+        injection_partial_passes="incomplete_v2 counts would-be passes missing an enabled rerun, excluded from passes.",
     )
 
 

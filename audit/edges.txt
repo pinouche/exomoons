@@ -1,0 +1,10 @@
+period floor, extra retries 0 0
+period floor, extra retries 0.01 2
+reverse, kept, sorted, duplicate flux, dumps False 125 True [0.99] 1
+reverse, kept, sorted, duplicate flux, dumps True 125 True [1.] 1
+2.999999 False no moon transit once timing variations beyond noise are aligned out True
+3.0 True None False
+3.000001 True None False
+4.99999 []
+5.0 []
+5.00001 ['transits missing or shallower than a moon allows at some covered epochs']

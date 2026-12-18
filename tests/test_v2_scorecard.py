@@ -13,14 +13,16 @@ class ScorecardTests(TestCase):
     def test_full_replay_matches_production_v2_verdicts(self):
         candidate = dict(status="ok", sig_pandora=True, sig_pandora_old=True, dlnz=5,
                          cons_n_epochs=3, cons_exp_rest=2 * gauntlet2.E_MIN)
+        for part in ("gp", "depth", "w3", "w6", "sap", "cosine", "seed2", "seed3"):
+            candidate.update({f"cand_{part}": True, f"dlnz_{part}": 5})
         cases = {
             "pass": ({"dlnz_cap": 3.0}, [], "pass"),
             "density": ({"dlnz_cap": 2.9}, ["no moon of physical density (<= 20 g/cm3)"], "rejected"),
             "failed": ({"error_cap": "fit failed"}, ["Pandora rerun cap failed: fit failed"], "errored"),
-            "cancelled": ({"pandora_cancelled": "gp,depth,wing"},
-                          ["untestable: missing results for cancelled Pandora reruns (depth, gp)"], "untestable"),
-            "disabled": ({"error_aligned_s": "fit failed", "pandora_cancelled": "aligned_s,wing"}, [], "pass"),
-            "old rerun failed": ({"error_drop1": "fit failed"}, [], "pass"),
+            "cancelled": ({"pandora_cancelled": "gp,depth,wing", "dlnz_cap": 3.},
+                          ["untestable: missing Pandora reruns (depth, gp)"], "untestable"),
+            "disabled": ({"dlnz_cap": 3., "error_aligned_s": "fit failed", "pandora_cancelled": "aligned_s,wing"}, [], "pass"),
+            "old rerun failed": ({"dlnz_cap": 3., "error_drop1": "fit failed"}, [], "pass"),
         }
         candidates = pd.DataFrame([dict(candidate, pid=pid) for pid in cases])
         raw = pd.DataFrame([dict(pid=pid, **result) for pid, (result, _, _) in cases.items()])
@@ -34,7 +36,7 @@ class ScorecardTests(TestCase):
                     mock.patch.object(vet, "PANDORA_PARTS", vet.V1_PANDORA_PARTS):
                 for pid, (result, flags, verdict) in cases.items():
                     with self.subTest(case=pid):
-                        record = json.dumps(dict(candidate, pid=pid, **result))
+                        record = json.dumps(dict(candidate, pid=pid) | result)
                         state, _, replayed = score.score_screen(dict(stage="screening", record=record))
                         self.assertEqual(state, "screened")
                         self.assertEqual(ranked.loc[pid, "flags"], " ; ".join(flags))
@@ -43,7 +45,7 @@ class ScorecardTests(TestCase):
                         self.assertEqual(ranked.loc[pid, "survives"], verdict == "pass")
                         self.assertEqual(ranked.loc[pid, "untestable"], verdict == "untestable")
                 _, _, partial = score.score_screen(
-                    dict(stage="screening", record=json.dumps(dict(candidate, pandora_cancelled="gp,depth"))),
+                    dict(stage="screening", record=json.dumps(dict(candidate, dlnz_cap=3., pandora_cancelled="gp,depth"))),
                     diff=True,
                 )
                 self.assertEqual(partial, [])
@@ -61,7 +63,7 @@ class ScorecardTests(TestCase):
         ]
         screen = [
             dict(base, seed=0, stage="screening", record=json.dumps(fitted)),
-            dict(base, seed=1, stage="screening", record=json.dumps(dict(fitted, z_centr_col_wing=5))),
+            dict(base, seed=1, stage="screening", record=json.dumps(dict(fitted, z_centr_col_wing=5, z_centr_col_follow=4))),
             dict(base, seed=2, stage="error"),
             dict(base, seed=4, stage="detection", dlnz=0, signal_v2=True),
             dict(base, seed=5, stage="detection", signal_v2=False, **first_look),

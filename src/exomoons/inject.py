@@ -41,7 +41,8 @@ def moon_factor(g, rs, ms, mp_kg, r_moon_re, a_frac, rng):
         """Flux ratio planet+moon / planet-only at the given times, averaged over each exposure."""
         t = np.ascontiguousarray(t, dtype=float)
         cad = np.full(t.size, 120.0) if cad is None else np.asarray(cad, float)
-        k = 5 if cad.max() >= 600 else 1
+        from exomoons.transit import exposure_factor
+        k = exposure_factor(cad)
         off = (np.arange(k) + 0.5 - k / 2) / k
         ts = np.ascontiguousarray((t[:, None] + off[None, :] * (cad[:, None] / 86400)).ravel())
         _, _, ft = pandora.pandora_flux(*common, r_m, per_m, tau, Om, inc, 0.0, 0.0, M_m, g["P"], k, 0.0, 1.0, ts)
@@ -52,6 +53,27 @@ def moon_factor(g, rs, ms, mp_kg, r_moon_re, a_frac, rng):
                 per_moon_d=per_m, tau=tau, Omega=Om, i_moon=inc,
                 moon_depth_ppm=1e6 * r_m**2)
     return factor, info
+
+
+def recovery_diagnostics(info, result):
+    """Report support and continuous parameter errors separately from a trigger.
+
+    Period ratios are raw, with aliases retained. Radius means Rmoon/Rstar.
+    These medians describe the selected first-look run only.
+    """
+    if not info.get("r_moon_re"):
+        return {}
+    truth = dict(r_moon=np.sqrt(info["moon_depth_ppm"]*1e-6),
+                 M_moon=info["M_moon_me"]*M_EARTH, per_moon=info["per_moon_d"])
+    out = {}
+    for key, value in truth.items():
+        lo, hi = (result.get("prior_"+key+suffix) for suffix in ("_lo","_hi"))
+        if lo is not None and hi is not None and np.isfinite([lo,hi]).all():
+            out[key+"_in_prior"] = bool(lo <= value <= hi)
+        median = result.get("moon_"+key+"_med")
+        if median is not None and np.isfinite(median) and value > 0:
+            out[key+"_median_over_truth"] = median/value
+    return out
 
 
 def _job(args):
@@ -67,11 +89,11 @@ def _job(args):
         row = rows[0] if rows else dict(status="no_row")
     except Exception as e:  # noqa: BLE001
         row = dict(status=f"error: {type(e).__name__}: {e}")
-    keep = ["status", "n_good", "chi2_ttv", "chi2_tdv", "chi2_ttv_jk", "chi2_tdv_jk",
+    keep = ["status", "g_k", "det_skipped", "moon_tests_skipped", "n_good", "chi2_ttv", "chi2_tdv", "chi2_ttv_jk", "chi2_tdv_jk",
             "p_ttv", "p_tdv", "p_ttv_jk", "p_tdv_jk", "oc_rms_min",
             "ose_snr", "ose_fap", "ose_z", "ose_n_ctrl", "ose_amp_ppm", "dlnz", "det_candidate", "jk_passed",
             "det_interesting", "beta"]
-    return dict(pid=pid, tic=tic, seed=seed, wall_s=time.time() - t0, **info,
+    return dict(pid=pid, tic=tic, seed=seed, wall_s=time.time() - t0, **info, **recovery_diagnostics(info,row),
                 **{k: row.get(k) for k in keep})
 
 
@@ -85,7 +107,7 @@ def plan(targets, radii=RADII, fracs=FRACS, n_real=3, seed=42):
         R_H = hill_radius(g, s["ms"], mp_kg)
         jobs.append((pid, int(s["tic"]), g, s["rs"], s["ms"], mp_kg, 0.0, 0.0, seed + len(jobs)))
         for R in radii:
-            if R * R_EARTH > 0.7 * rp_m:  # Pandora's moon prior stops at 0.7 planet radii
+            if R * R_EARTH > 0.7 * rp_m:  # nominal planning envelope
                 continue
             for f in fracs:
                 if f * R_H < 2.5 * rp_m:  # inside the Roche limit

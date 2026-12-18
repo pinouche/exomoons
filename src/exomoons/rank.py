@@ -212,9 +212,9 @@ def add_physical_bounds(m):
     """Largest duration variation and stacked wing depth a moon could produce, next to the observed ones.
 
     TDV: a moon moves the planet around the barycentre at v_moon * q / (1 + q); the transit duration
-    changes by that fraction of the planet's transit speed. With q <= 0.5 (Pandora's prior edge) and the
-    moon no closer than ~2.5 planet radii (Roche), RMS(dT/T) <= v_circ(2.5 R_p) / (3 sqrt(2) v_transit).
-    Stacking: a moon below 0.7 planet radii (Pandora's prior edge) dims the star by <= 0.49 x the planet.
+    changes by that fraction of the planet's transit speed. Use the peak velocity at q=1 and 2.5 nominal planet
+    radii for circular velocity TDV. This neglects impact parameter changes.
+    Stacking uses a nominal radius ratio of 0.7 and equal surface brightness.
     """
     from .physics import G, M_EARTH, R_SUN
     rows = []
@@ -231,7 +231,7 @@ def add_physical_bounds(m):
             Rs = r.rs * R_SUN
             Rp, Mp = r.g_k * Rs, r.mp_used_me * M_EARTH
             v_tr = 2 * np.pi * r.g_aR * Rs / (r.g_P * 86400)
-            out["tdv_rms_max_moon"] = float(np.sqrt(G * Mp / (2.5 * Rp)) / (3 * np.sqrt(2) * v_tr))
+            out["tdv_rms_max_moon"] = float(0.5 * np.sqrt(2 * G * Mp / (2.5 * Rp)) / v_tr)
             out["ose_amp_max_ppm"] = float(0.49 * r.g_depth * 1e6)
         except (OSError, AttributeError, ValueError, TypeError):
             pass
@@ -247,7 +247,10 @@ def combine(cand=None, v=None, out_name="candidates.csv"):
         cand = df[df.n_channels > 0].sort_values(["n_channels", "dlnz"], ascending=False)
     if v is None:
         v = pd.read_csv(RESULTS / "vetting_raw.csv")
-    m = cand.merge(v, on="pid", how="left", suffixes=("", "_vet"))
+    m = cand.merge(v, on="pid", how="left", suffixes=("", "_vet"), validate="one_to_one", indicator=True)
+    missing = m.pop("_merge").eq("left_only")
+    if missing.any():
+        m.loc[missing, "vet_error"] = "missing vetting record"
     m = add_physical_bounds(m)
     recs = m.to_dict("records")
     split = [vet.screen_flags(r) for r in recs]  # vetting and search fields share one row

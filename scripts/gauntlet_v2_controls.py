@@ -39,7 +39,7 @@ def job(args, diagnostic=None):
     from exomoons import transit as tr
     from exomoons.config import RESULTS
     from exomoons.physics import M_EARTH
-    from gauntlet_v2_e2e import _parts_run
+    from gauntlet_v2_e2e import DIFF_ONLY, _parts_run
     from kepler_end_to_end import physical_bounds, search_row, signals
     from planet_only_fpr import planet_factor, transit_matched
     pid, shift, seed, mode, ctx = args
@@ -84,6 +84,10 @@ def job(args, diagnostic=None):
         keep2, note = search.planet_keep(pid, st2)
         res, rows, o, extra = search.analyse_planet(p2, g2_, lc2, keep2, note, seed=seed)
         r2 = search_row(p2, int(row["tic"]), st2, g2_, why)
+        if mode.startswith("moon:"):
+            out.update(inject.recovery_diagnostics(info,res))
+        if res.get("det_skipped"):
+            raise RuntimeError(res["det_skipped"])
         r2.update(res)
         r2.update(ctx)
         r2 = signals(r2, json.loads((RESULTS / "calibration.json").read_text()))
@@ -110,8 +114,8 @@ def job(args, diagnostic=None):
         m["sig_pandora_old"] = sig_old
         out["record"] = json.dumps(search._jsonable({k: val for k, val in m.items()
                                                      if not isinstance(val, (list, dict, np.ndarray))}), default=str)
-        old_rej, _ = vet.split_flags(vet.flags(m, m), m) if (sig_old or other) else (["no signal (old rules)"], [])
-        new_rej, _ = g2.flags_v2(m)
+        old_rej, _ = vet.screen_flags(m, gauntlet="v1", differential=DIFF_ONLY) if (sig_old or other) else (["no signal (old rules)"], [])
+        new_rej, _ = g2.flags_v2(m, require_complete=not DIFF_ONLY, differential=DIFF_ONLY)
         out.update(stage="screening", flags_old=" ; ".join(old_rej), flags_v2=" ; ".join(new_rej),
                    survives_old=not old_rej, survives_v2=not new_rej)
     except Exception as e:  # noqa: BLE001
@@ -120,6 +124,16 @@ def job(args, diagnostic=None):
     finally:
         out["minutes"] = (time.time() - t0) / 60
     return out
+
+
+def verify_control_resume(old, jobs, mode):
+    expected = {(pid, int(seed)): shift for pid, shift, seed, _, _ in jobs}
+    if len(expected) != len(jobs) or old.duplicated(["pid", "seed"]).any() or "mode" not in old or not old["mode"].eq(mode).all():
+        raise ValueError("Duplicate placements or different control treatment")
+    for row in old.itertuples():
+        shift = expected.get((row.pid, int(row.seed)))
+        if shift is None or not np.isclose(shift, row.shift_d, rtol=1e-14, atol=1e-14):
+            raise ValueError("Changed control placement")
 
 
 if __name__ == "__main__":
@@ -141,9 +155,16 @@ if __name__ == "__main__":
         ctx = {k: ranked.loc[pid, k] for k in ["ttv_flag", "ecc_cat"] if k in ranked.columns}
         jobs.append((pid, shift, seed, mode, {k: (None if pd.isna(v) else v) for k, v in ctx.items()}))
     outp = RESULTS / "v2" / outname
+    from exomoons.provenance import digest, run_identity
+    design = digest(run_identity("gauntlet_v2_controls.py", "gauntlet_v2_e2e.py", "planet_only_fpr.py",
+                                 "kepler_end_to_end.py"), g2.rule_version(), jobs,
+                    [(search.OUT / search.safe_name(p) / "summary.json").read_text() for p in pids])
     rows = []
     if outp.exists():
         old = pd.read_csv(outp)
+        verify_control_resume(old, jobs, mode)
+        if "design_hash" not in old or not old.design_hash.eq(design).all():
+            raise ValueError("Control design changed or unverified. Choose a new output file.")
         rows = old[old.stage != "error"].to_dict("records")
     done = {(r["pid"], int(r["seed"])) for r in rows}
     jobs = [j for j in jobs if (j[0], j[2]) not in done]
@@ -152,7 +173,7 @@ if __name__ == "__main__":
     with ProcessPoolExecutor(workers, mp_context=mp.get_context("spawn")) as ex:
         futs = [ex.submit(job, j) for j in jobs]
         for i, fut in enumerate(as_completed(futs), 1):
-            rows.append(fut.result())
+            rows.append(dict(fut.result(), design_hash=design))
             if i % 5 == 0 or i == len(futs):
                 tmp = outp.with_suffix(".tmp")
                 pd.DataFrame(rows).to_csv(tmp, index=False)

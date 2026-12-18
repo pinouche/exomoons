@@ -129,7 +129,7 @@ def physical_bounds(row, rows):
     Rs = row["rs"] * R_SUN
     Rp, Mp = row["g_k"] * Rs, row["mp_used_me"] * M_EARTH
     v_tr = 2 * np.pi * row["g_aR"] * Rs / (row["g_P"] * 86400)
-    out["tdv_rms_max_moon"] = float(np.sqrt(G * Mp / (2.5 * Rp)) / (3 * np.sqrt(2) * v_tr))
+    out["tdv_rms_max_moon"] = float(0.5 * np.sqrt(2 * G * Mp / (2.5 * Rp)) / v_tr)
     out["ose_amp_max_ppm"] = float(0.49 * row["g_depth"] * 1e6)
     return out
 
@@ -160,6 +160,9 @@ def job(args):
         keep, note = search.planet_keep(pid, st)
         res, rows, o, extra = search.analyse_planet(p, g, st["lcd"], keep, note)
         row = search_row(p, tic, st, g, why)
+        out.update(inject.recovery_diagnostics(info,res))
+        if res.get("det_skipped"):
+            raise RuntimeError(res["det_skipped"])
         row.update(res)
         row.update(ctx)                     # catalog context (known TTVs, eccentricity) of the real planet
         row = signals(row, json.loads((RESULTS / "calibration.json").read_text()))
@@ -180,13 +183,14 @@ def job(args):
         gone = []
         from exomoons.config import GAUNTLET, MISSION
         # JWST: its own reruns (scripts/jwst_rank.py); v2 rule set: gauntlet2's reruns (vet.PANDORA_PARTS)
-        parts = vet.PANDORA_PARTS if MISSION == "jwst" or GAUNTLET == "v2" else PARTS
-        if row.get("sig_pandora"):
+        parts = vet.pandora_parts() if MISSION == "jwst" or GAUNTLET == "v2" else PARTS
+        other = any(row.get(k) for k in ("sig_ttv","sig_tdv","sig_ose"))
+        if row.get("sig_pandora") or (row.get("sig_pandora_old") and other):
             v["pandora_checks"] = "run"
             for i, part in enumerate(parts):
                 r = vet.vet_pandora_part(pid, part, c)
                 v.update(r)
-                if vet.part_rejects(part, r):
+                if (part != "consist" or not other) and vet.part_rejects(part, r):
                     gone = [q for q in parts[i + 1:]]
                     break
         v["pandora_cancelled"] = ",".join(gone)
@@ -222,14 +226,18 @@ def run(workers, redo_screening=False, detect_only=False):
     old = pd.read_csv(outp) if outp.exists() else pd.DataFrame()
     completed = completed_injections(old, rule_version, parts_mode=None if detect_only else "full",
                                      redo_screening=redo_screening)
-    done = set(completed[INJECTION_KEY].itertuples(index=False, name=None)) if len(completed) else set()
     jobs, n_all = [], 0
     plan_path = os.environ.get("E2E_PLAN")
     plan = None
     if plan_path:
         plan = pd.read_csv(plan_path, usecols=["pid", "r_moon_re", "a_frac", "seed"])
         plan = plan.set_index(["pid", "r_moon_re", "a_frac"], verify_integrity=True).seed.to_dict()
-    rows = completed.to_dict("records")
+    from exomoons.provenance import digest, run_identity
+    base = run_identity("kepler_end_to_end.py")
+    prior = {tuple(r[k] for k in INJECTION_KEY): r for r in completed.to_dict("records")}
+    if not t.pid.is_unique:
+        raise ValueError("Duplicate injection targets")
+    identities, rows = {}, []
     from exomoons import search
     for pid in t.pid:
         s = json.loads((search.OUT / search.safe_name(pid) / "summary.json").read_text())["row"]
@@ -238,6 +246,7 @@ def run(workers, redo_screening=False, detect_only=False):
         R_H = inject.hill_radius(g, s["ms"], s["mp_used_me"] * M_EARTH)
         ctx = {k: ranked.loc[pid, k] for k in ["ttv_flag", "ecc_cat"] if k in ranked.columns}
         ctx = {k: (None if pd.isna(v) else v) for k, v in ctx.items()}
+        identities[pid] = digest(base, s, ctx)
         for R in inject.RADII:
             for f in inject.FRACS:
                 key = (pid, R, f)
@@ -248,7 +257,9 @@ def run(workers, redo_screening=False, detect_only=False):
                     continue
                 seed = plan[key] if plan is not None else 7000 + n_all
                 n_all += 1  # the seed is the place in the full list: a resumed or variant run injects the same moon
-                if (*key, seed) in done:
+                saved = prior.get((*key, seed))
+                if saved and saved.get("input_hash") == identities[pid]:
+                    rows.append(saved)
                     continue
                 if not allowed:
                     rows.append(dict(pid=pid, r_moon_re=R, a_frac=f, seed=seed, stage="geometry", rule_version=rule_version,
@@ -258,12 +269,13 @@ def run(workers, redo_screening=False, detect_only=False):
     if plan is not None and n_all != len(plan):
         raise ValueError("The injection plan contains trials outside the target list or radius/distance grid")
     jobs.sort(key=lambda j: j[6])  # short periods (many transits, slowest) first
-    print(f"{len(jobs)} injections on {t.pid.nunique()} planets ({len(done)} already done)", flush=True)
+    print(f"{len(jobs)} injections on {t.pid.nunique()} planets ({len(rows)} retained)", flush=True)
     t0 = time.time()
     with ProcessPoolExecutor(workers, mp_context=mp.get_context("spawn")) as ex:
         futs = [ex.submit(job, j[:6]) for j in jobs]
         for i, fu in enumerate(as_completed(futs), 1):
-            rows.append(fu.result())
+            result = fu.result()
+            rows.append(dict(result, input_hash=identities[result["pid"]]))
             tmp = outp.with_suffix(".tmp")
             pd.DataFrame(rows).to_csv(tmp, index=False)
             tmp.replace(outp)
@@ -271,7 +283,7 @@ def run(workers, redo_screening=False, detect_only=False):
                 print(f"{i}/{len(futs)}  {(time.time() - t0) / 60:.1f} min", flush=True)
     if not jobs and (rows or len(old)):
         tmp = outp.with_suffix(".tmp")
-        (pd.DataFrame(rows) if rows else completed).to_csv(tmp, index=False)
+        (pd.DataFrame(rows) if rows else completed.iloc[:0]).to_csv(tmp, index=False)
         tmp.replace(outp)
     print("done", flush=True)
 

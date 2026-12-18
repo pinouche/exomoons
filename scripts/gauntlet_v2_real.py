@@ -41,6 +41,14 @@ def _consist(pid):
     return out
 
 
+def input_hashes(records):
+    from exomoons import search
+    from exomoons.provenance import run_identity, digest
+    base = run_identity("gauntlet_v2_real.py")
+    return {pid: digest(base, (search.OUT / search.safe_name(pid) / "summary.json").read_text(), record)
+            for pid, record in records.items()}
+
+
 def consist(workers):
     from exomoons.config import RESULTS
     r = pd.read_csv(RESULTS / "search_results_ranked.csv", low_memory=False)
@@ -50,9 +58,12 @@ def consist(workers):
     pids = r.loc[ok].sort_values("n_sectors", ascending=False).pid.tolist()
     outp = RESULTS / "v2" / "real_consist.csv"
     outp.parent.mkdir(exist_ok=True)
+    by_pid = r[ok].set_index("pid",verify_integrity=True)
+    hashes = input_hashes(by_pid.to_dict("index"))
     rows = []
     if outp.exists():
         old = pd.read_csv(outp)
+        old = old[old.pid.map(hashes).eq(old.get("input_hash", ""))]
         rows = old[old.get("cons_error", pd.Series(index=old.index)).isna()].to_dict("records")
     done = {x["pid"] for x in rows}
     pids = [p for p in pids if p not in done]
@@ -61,7 +72,9 @@ def consist(workers):
     with ProcessPoolExecutor(workers, mp_context=mp.get_context("spawn")) as ex:
         futs = [ex.submit(_consist, p) for p in pids]
         for i, f in enumerate(as_completed(futs), 1):
-            rows.append(f.result())
+            result = f.result()
+            rows.append(dict(result, input_hash=hashes[result["pid"]]))
+            rows[-1]["summary_hash"] = by_pid.loc[result["pid"]].get("summary_hash")
             if i % 25 == 0 or i == len(futs):
                 pd.DataFrame(rows).to_csv(outp, index=False)
                 print(f"{i}/{len(futs)}  {(time.time() - t0) / 60:.1f} min", flush=True)
@@ -111,9 +124,9 @@ def _screen(pid, m, need_base):
             # rule sets), then the v2 reruns for what is left
             gone = set(str(m.get("pandora_cancelled") or "").split(",")) - {""}
             for part in SHARED:
-                have = pd.notna(m.get(f"dlnz_{part}")) or pd.notna(m.get(f"cand_{part}"))
+                have = pd.notna(m.get(f"dlnz_{part}")) and pd.notna(m.get(f"cand_{part}"))
                 if have and part not in gone:
-                    if vet.part_rejects(part, {k: m.get(k) for k in m if k.endswith(f"_{part}")}):
+                    if vet.part_rejects(part, {k: m.get(k) for k in m if k.endswith(f"_{part}")}, gauntlet="v2"):
                         break
                     continue
                 if part == "wide" and vet.PLANET_EDGE not in str(m.get("det_warnings_vet") or ""):
@@ -122,12 +135,15 @@ def _screen(pid, m, need_base):
                 m.update(r)
                 gone.discard(part)
                 ran.append(part)
-                if vet.part_rejects(part, r):
+                if vet.part_rejects(part, r, gauntlet="v2"):
                     break
             m["pandora_cancelled"] = ",".join(sorted(gone))
             if not _final_shared(m):
                 for part in ["aligned_s", "cap"]:
-                    if g2.ON[part] and pd.isna(m.get(f"dlnz_{part}")):
+                    if g2.part_enabled(part) and (part in gone or not np.isfinite(g2._num(m.get(f"dlnz_{part}")))):
+                        gone.discard(part)
+                        m["pandora_cancelled"] = ",".join(sorted(gone))
+                        m.pop("error_"+part,None)
                         m.update(g2.run_part(part, c))
                         ran.append(part)
         out["ran"] = ",".join(ran)
@@ -149,7 +165,7 @@ def _needs(m):
     gone = set(str(m.get("pandora_cancelled") or "").split(",")) - {""}
     missing = [p for p in SHARED if p in gone or (pd.isna(m.get(f"dlnz_{p}")) and pd.isna(m.get(f"cand_{p}")))]
     missing = [p for p in missing if p != "wide" or vet_edge(m)]
-    v2 = [p for p in ["aligned_s", "cap"] if g2.ON[p] and pd.isna(m.get(f"dlnz_{p}"))]
+    v2 = [p for p in ["aligned_s", "cap"] if g2.part_enabled(p) and pd.isna(m.get(f"dlnz_{p}"))]
     return bool(missing or v2)
 
 
@@ -170,6 +186,8 @@ def screen(workers, again=False):
     for pid in sorted((set(cand.index) | set(cons.index)) & conf):
         base = cand.loc[pid].to_dict() if pid in cand.index else ranked.loc[pid].to_dict()
         if pid in cons.index:
+            if "summary_hash" in base and cons.loc[pid].get("summary_hash") != base["summary_hash"]:
+                raise ValueError(f"Recompute consistency for {pid}")
             base.update({k: v for k, v in cons.loc[pid].to_dict().items() if pd.notna(v)})
         base["sig_pandora_old"] = bool(base.get("sig_pandora")) if pid in cand.index else False
         new = g2.sig_pandora_v2(base)
@@ -177,9 +195,11 @@ def screen(workers, again=False):
             continue
         recs[pid] = (base, pid not in cand.index or not vet._yes(base.get("sig_pandora")))
     outp = RESULTS / "v2" / "real_records.csv"
+    hashes = input_hashes(recs)
     rows = []
     if outp.exists():
         old = pd.read_csv(outp)
+        old = old[old.pid.map(hashes).eq(old.get("input_hash", ""))]
         rows = old[old.get("error", pd.Series(index=old.index)).isna()].to_dict("records")
     done = {x["pid"] for x in rows}
     todo = [(p, m, nb) for p, (m, nb) in recs.items() if p not in done]
@@ -203,7 +223,8 @@ def screen(workers, again=False):
     with ProcessPoolExecutor(workers, mp_context=mp.get_context("spawn")) as ex:
         futs = [ex.submit(_screen, p, m, nb) for p, m, nb in todo]
         for i, f in enumerate(as_completed(futs), 1):
-            rows.append(f.result())
+            result = f.result()
+            rows.append(dict(result, input_hash=hashes[result["pid"]]))
             if i % 10 == 0 or i == len(futs):
                 pd.DataFrame(rows).to_csv(outp, index=False)
                 print(f"{i}/{len(futs)}  {(time.time() - t0) / 60:.1f} min", flush=True)

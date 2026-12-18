@@ -58,7 +58,7 @@ class V2RulesTests(TestCase):
         epoch_min, switches, verdict = json.loads(result.stdout)
         self.assertEqual(epoch_min, 0)
         self.assertTrue(all(switches.values()))
-        self.assertEqual(verdict, "pass")
+        self.assertEqual(verdict, "untestable")
 
         shutil.copyfile(TESS_RULES / CALIBRATION, self.rules / CALIBRATION)
         result = self.start_v2()

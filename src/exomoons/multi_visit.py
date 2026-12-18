@@ -138,6 +138,9 @@ def _solve(B, G, y, w):
     X = np.column_stack([B, -G])
     sw = np.sqrt(w)
     sol, *_ = np.linalg.lstsq(X * sw[:, None], y * sw, rcond=None)
+    if sol[-1] < 0 or sol[-1] > 1:
+        sol[-1] = np.clip(sol[-1], 0, 1)
+        sol[:-1] = np.linalg.lstsq(B * sw[:, None], (y + G*sol[-1])*sw, rcond=None)[0]
     r = y - X @ sol
     return float(np.sum(w * r * r)), sol
 
@@ -174,7 +177,7 @@ def fit_visit(v, tmpl, g, Tc0, search_half, clip=True, s_bounds=(0.5, 2.0)):
             return r1
         res0 = r0[2]
         sig = 1.4826 * np.median(np.abs(res0 - np.median(res0)))
-        keep = np.abs(res0) < 5 * sig
+        keep = np.abs(res0) <= 5 * max(sig, np.finfo(float).eps)
         if keep.sum() < 30:
             return None
         v = {k: (a[keep] if isinstance(a, np.ndarray) and len(a) == len(keep) else a) for k, a in v.items()}
@@ -215,6 +218,8 @@ def fit_visit(v, tmpl, g, Tc0, search_half, clip=True, s_bounds=(0.5, 2.0)):
                           x_scale=[g["T14"] / 100, 0.02], max_nfev=200)
     except ValueError:
         return None
+    if not r.success or not np.isfinite(r.fun).all() or np.linalg.matrix_rank(r.jac) < 2:
+        return None
     tcb, sb = r.x
     G = tmpl((t - Tc0 - tcb) / sb, cad)
     chi2, sol = _solve(B, G, y, w)
@@ -231,10 +236,14 @@ def fit_visit(v, tmpl, g, Tc0, search_half, clip=True, s_bounds=(0.5, 2.0)):
     ing = max((g["T14"] - g.get("T23", 0.5 * g["T14"])) / 2, 10 / 1440)
     beta = beta_factor(res, e, t, ing)
     scale = max(1.0, chi2 / dof)
-    grid = np.linspace(-search_half * 1.2, search_half * 1.2, 241)
-    prof = np.array([_solve(B, tmpl((t - Tc0 - x) / sb, cad), y, w)[0] for x in grid])
-    inside = grid[prof <= prof.min() + scale]
-    tc_err_prof = float(max(inside.max() - tcb, tcb - inside.min())) if inside.size >= 2 else 0.0
+    grid = np.unique(np.r_[np.linspace(lo[0], hi[0], 121), tcb])
+    stretches = np.unique(np.r_[np.linspace(*s_bounds, 31), sb])
+    surface = np.array([[_solve(B, tmpl((t - Tc0 - x) / s, cad), y, w)[0] for x in grid]
+                        for s in stretches])
+    if surface.min() < chi2 - scale:
+        return None
+    tc_err_prof = tr._profile_halfwidth(grid, surface.min(axis=0), tcb, scale)
+    s_err_prof = tr._profile_halfwidth(stretches, surface.min(axis=1), sb, scale)
     try:
         J = r.jac
         cov = np.linalg.pinv(J.T @ J) * scale
@@ -250,9 +259,9 @@ def fit_visit(v, tmpl, g, Tc0, search_half, clip=True, s_bounds=(0.5, 2.0)):
     # CHEOPS loses ~40 % of each 98.8-min orbit (Earth occultation, SAA), so a well-timed transit often has only
     # half its in-transit points: ask for a third of the transit, one of ingress / egress and some baseline (the
     # profile errors carry what the gaps cost in timing precision)
-    good = bool(sol[-1] > 5 * d_err and cv["cov_in"] >= 0.3 and max(cv["cov_ing"], cv["cov_egr"]) >= 0.3
+    good = bool(sol[-1] > 5 * d_err * beta and cv["cov_in"] >= 0.3 and max(cv["cov_ing"], cv["cov_egr"]) >= 0.3
                 and (cv["cov_pre"] >= 0.15 or cv["cov_post"] >= 0.15) and not at_edge and tc_err > 0)
-    return dict(Tc=Tc, Tc_err=tc_err, Tc_err_white=max(tc_err_curv, tc_err_prof), s=float(sb), s_err=s_err * beta,
+    return dict(Tc=Tc, Tc_err=tc_err, Tc_err_white=max(tc_err_curv, tc_err_prof), s=float(sb), s_err=max(s_err, s_err_prof) * beta,
                 delta=float(sol[-1]), delta_err=d_err * beta, chi2_red=chi2 / dof, beta=beta,
                 rms_ppm=float(1e6 * np.std(res)), npts=int(len(t)), at_edge=bool(at_edge), good=good,
                 cadence_s=v["cad_s"], **cv), sysm, res
