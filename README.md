@@ -183,6 +183,12 @@ whether a moon signal found with one instrument is reproduced by the others. Ste
    and `... limits`; `scripts/multi_figures.py`, `scripts/multi_numbers.py`.
 Set `NUMBA_NUM_THREADS=1` (and the BLAS variables) for every multi-worker launch.
 
+## Target investigations
+
+[Timing reliability audit](reports/Timing%20reliability%20audit.md) covers the eight TESS timing-only survivors and four historical Kepler timing targets. Run `python -m exomoons.timing_audit --help` for the separate dynamical analysis. The constrained search retains five peaks per mass limit and requires timing and joint p-values below 5% for a screening trigger. TOI-1174 b passes on archived measurements and fails the local refit. The thresholds remain experimental because none of the 16 injected TESS moons triggered and one planet-only series did. Discovery rankings and photometric counts are unchanged.
+
+[KOI-4636.01 signal analysis](reports/KOI-4636.01%20signal%20analysis.md) examines a dip about ten hours late in Quarter 4. Removing that quarter reduces aligned ln B from 10.92 to 2.46. The report includes the [quarter comparison](research_notes/KOI-4636.01/quarters.png), fitted models and reproduction instructions.
+
 ## Pipeline
 
 Run the stages in order with `uv run exomoons <stage>`:

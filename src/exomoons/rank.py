@@ -170,7 +170,8 @@ def vet_all(cand, workers=14, rerun_all=RUN in ("all2", "all2_rerun") or MISSION
             # The consistency gate removes only Pandora when a timing or stacking channel is active.
             if (part != "consist" or pid not in other_signal_pids) and vet.part_rejects(part, r):
                 for pt, f2 in mine[pid]:
-                    if f2.cancel():
+                    # Future.cancel() returns True again for a cancelled future.
+                    if not f2.cancelled() and f2.cancel():
                         gone[pid].append(pt)
             if n_run % 50 == 0:
                 n_gone = sum(len(x) for x in gone.values())
