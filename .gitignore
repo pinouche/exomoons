@@ -18,6 +18,7 @@ dist/
 # Data: ~100 GB of MAST light curves, download scripts, catalogs and
 # manifests, all re-fetchable
 data/
+/research_notes/
 
 # Keep local analysis scripts and generated results ignored. Version the v2
 # drivers and the rule files for the two reference runs.
